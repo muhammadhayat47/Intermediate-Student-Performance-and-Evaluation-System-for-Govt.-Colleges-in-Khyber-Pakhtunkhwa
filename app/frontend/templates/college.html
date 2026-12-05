@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}College Overview{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>College Overview</h1>
+  <p class="lede">Percentage-wise result of the whole college, overall attendance, and the chance of dropout &mdash; for the entire college and program by program.</p>
+</div>
+
+{% if not summary %}
+<div class="empty-state">
+  <h3>No up-to-date data yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py --force</code> from the project root to regenerate the dataset and retrain the models, then reload this page.</p>
+</div>
+{% else %}
+{% set o = summary.overall %}
+
+<div class="panel" style="margin-bottom:24px;">
+  <div class="panel-head"><h3>Whole college</h3><span class="meta">{{ o.total_students }} students</span></div>
+  <div class="stat-row">
+    <div class="stat-cell"><div class="num">{{ o.pass_pct }}%</div><div class="label">Pass result (marks &ge; 50)</div></div>
+    <div class="stat-cell"><div class="num">{{ o.avg_marks }}%</div><div class="label">Average marks</div></div>
+    <div class="stat-cell"><div class="num">{{ o.avg_attendance }}%</div><div class="label">Overall attendance</div></div>
+    <div class="stat-cell"><div class="num">{{ o.high_risk_pct }}%</div><div class="label">Dropout risk: High (recorded)</div></div>
+    {% if o.predicted_dropout_chance_pct is defined %}
+    <div class="stat-cell"><div class="num">{{ o.predicted_dropout_chance_pct }}%</div><div class="label">Predicted dropout chance (model)</div></div>
+    {% endif %}
+  </div>
+  <div class="panel-body">
+    <p class="small muted" style="margin:0;">
+      Attendance split: class {{ o.avg_class_attendance }}% &middot; mid-term {{ o.avg_midterm_attendance }}% &middot; quiz {{ o.avg_quiz_attendance }}%.
+      {{ o.below_75_attendance_pct }}% of students are below 75% attendance.
+      {% if o.predicted_pass_pct is defined %}Model-predicted pass result: {{ o.predicted_pass_pct }}%.{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:24px;">
+  <div class="panel">
+    <div class="panel-head"><h3>Result by performance category</h3><span class="meta">% of college</span></div>
+    <div class="panel-body"><canvas id="categoryChart" height="220"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Dropout chance by program</h3><span class="meta">% of students at High risk</span></div>
+    <div class="panel-body"><canvas id="programRiskChart" height="220"></canvas></div>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:24px;">
+  <div class="panel-head">
+    <h3>Why students are at dropout risk</h3>
+    <span class="meta">Each high-risk student counted once, under their main cause</span>
+  </div>
+  <div class="panel-body" style="padding:0;">
+    <table class="data-table">
+      <thead>
+        <tr><th>Cause</th><th>Whole college</th><th>% of high-risk</th>
+          {% for p in summary.programs %}<th><a href="{{ url_for('program_detail', program_name=p.program) }}">{{ p.program }}</a></th>{% endfor %}
+          <th></th></tr>
+      </thead>
+      <tbody>
+        {% for c in causes %}
+        <tr>
+          <td>{{ c }}</td>
+          <td>{{ o.cause_counts[c] }}</td>
+          <td>{{ o.cause_pct_of_high_risk[c] }}%</td>
+          {% for p in summary.programs %}<td>{{ p.cause_counts[c] }}</td>{% endfor %}
+          <td><a href="{{ url_for('dropouts', cause=c) }}">View students &rarr;</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small muted" style="margin:-12px 0 24px;">
+  Cause rules: <strong>Absent</strong> = class attendance below 60%; <strong>Disobedient</strong> = discipline score below 4/10;
+  <strong>Fail in Mid-term</strong> = mid-term marks below 50%; <strong>Absent in Mid-term</strong> = mid-term attendance below 60%.
+  A student can have more than one problem, but is counted only once, under their <strong>main cause</strong>: the one where they fall furthest below its limit.
+  High-risk students with none of the four flagged are listed under <strong>Other factors</strong>, so the rows add up to the total.
+</p>
+
+<div class="panel">
+  <div class="panel-head"><h3>Program-wise comparison</h3><span class="meta">Sorted by High-risk share</span></div>
+  <div class="panel-body" style="padding:0; overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Program</th><th>Students</th><th>Pass %</th><th>Avg. marks</th><th>Attendance</th>
+          <th>Low</th><th>Medium</th><th>High</th><th>High risk %</th>
+          {% if o.predicted_dropout_chance_pct is defined %}<th>Predicted dropout chance</th>{% endif %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in summary.programs %}
+        <tr>
+          <td><a href="{{ url_for('program_detail', program_name=p.program) }}">{{ p.program }}</a></td>
+          <td>{{ p.total_students }}</td>
+          <td>{{ p.pass_pct }}%</td>
+          <td>{{ p.avg_marks }}%</td>
+          <td>{{ p.avg_attendance }}%</td>
+          <td>{{ p.risk_counts['Low'] }}</td>
+          <td>{{ p.risk_counts['Medium'] }}</td>
+          <td>{{ p.risk_counts['High'] }}</td>
+          <td>{{ p.high_risk_pct }}%</td>
+          {% if o.predicted_dropout_chance_pct is defined %}<td>{{ p.predicted_dropout_chance_pct }}%</td>{% endif %}
+          <td><a href="{{ url_for('dropouts', program=p.program) }}">View students &rarr;</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="small muted" style="margin-top:18px;">
+  These are risk indicators from a model trained on synthetic data, meant to guide attention &mdash; not final judgments about any student.
+</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if summary %}
+<script>
+(function () {
+  var cat = {{ summary.overall.category_pct | tojson }};
+  var progs = {{ summary.programs | map(attribute='program') | list | tojson }};
+  var progRisk = {{ summary.programs | map(attribute='high_risk_pct') | list | tojson }};
+  var progPred = {{ (summary.programs | map(attribute='predicted_dropout_chance_pct') | list | tojson) if summary.overall.predicted_dropout_chance_pct is defined else 'null' }};
+
+  var catCanvas = document.getElementById('categoryChart');
+  if (catCanvas && window.Chart) {
+    new Chart(catCanvas, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(cat),
+        datasets: [{ label: '% of students', data: Object.values(cat), backgroundColor: '#8b9bff' }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return v + '%'; } } } } }
+    });
+  }
+
+  var riskCanvas = document.getElementById('programRiskChart');
+  if (riskCanvas && window.Chart) {
+    var sets = [{ label: 'Recorded High risk %', data: progRisk, backgroundColor: '#f2645f' }];
+    if (progPred) { sets.push({ label: 'Model-predicted dropout chance %', data: progPred, backgroundColor: '#f59e42' }); }
+    new Chart(riskCanvas, {
+      type: 'bar',
+      data: { labels: progs, datasets: sets },
+      options: { scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return v + '%'; } } } } }
+    });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

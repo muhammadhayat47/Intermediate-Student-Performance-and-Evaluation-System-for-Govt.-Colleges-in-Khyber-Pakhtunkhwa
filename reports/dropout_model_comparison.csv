@@ -1,0 +1,7 @@
+model,Accuracy,Precision_macro,Recall_macro,F1_macro,Recall_High_Risk,ROC_AUC_macro,CV_F1_macro_mean,train_time_sec
+Random Forest,0.81,0.7775,0.7697,0.7735,0.7692,0.9155,0.708,0.931
+Logistic Regression,0.785,0.72,0.7624,0.7371,0.8077,0.9143,0.7255,0.105
+XGBoost,0.79,0.7448,0.7181,0.7293,0.6923,0.9156,0.7174,1.436
+Gradient Boosting,0.785,0.7344,0.7187,0.7256,0.6923,0.9174,0.7082,2.679
+SVM (RBF),0.745,0.6625,0.673,0.6674,0.6154,0.9105,0.6994,0.192
+Decision Tree,0.685,0.5899,0.6161,0.5995,0.5769,0.7519,0.6351,0.027

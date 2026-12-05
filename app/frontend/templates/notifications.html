@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block head %}
+<style>
+  .alert-email-form { display: flex; gap: 8px; flex: 1 1 340px; }
+  .alert-email-input {
+    flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); color: var(--ink-900); font: inherit; font-size: 13px;
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Parent &amp; Student Alerts</h1>
+  <p class="lede">Students flagged High dropout risk or Poor predicted performance, with a ready-to-send message for each.</p>
+</div>
+
+{% set notify_tab = 'alerts' %}
+{% include "_notify_tabs.html" %}
+
+{% if smtp_ready %}
+<div class="warn-note">
+  <strong>How sending works:</strong> type the father's email address on a card and click <strong>Send email</strong>.
+  The message shown is sent straight from the server &mdash; no mail app opens. <strong>Copy</strong> is also available.
+  (The students in this demo are synthetic, so use a real address you can check, such as your own.)
+</div>
+{% else %}
+<div class="warn-note">
+  <strong>Email is not set up yet.</strong> To let this page send emails automatically, open
+  <code>data/smtp.json</code>, put your Gmail address and its 16-letter App Password in it (replace the
+  <code>PASTE-...</code> text), save, then restart the app. Until then, <strong>Send email</strong> will only show this reminder.
+</div>
+{% endif %}
+
+{% if not models_ready %}
+<div class="empty-state">
+  <h3>Models not trained yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py</code> from the project root, then restart this app.</p>
+</div>
+{% elif not alerts %}
+<div class="empty-state">
+  <h3>No students currently flagged</h3>
+  <p>Nobody in the current cohort is High dropout risk or Poor performance right now.</p>
+</div>
+{% else %}
+
+<p class="small muted" style="margin-bottom:20px;">
+  Showing {{ alerts|length }} of {{ total_flagged }} flagged student{{ 's' if total_flagged != 1 }}, highest priority first.
+</p>
+
+<div class="alert-list">
+  {% for a in alerts %}
+  <div class="panel alert-card">
+    <div class="panel-head">
+      <div>
+        <strong>{{ a.student_name }}</strong>
+        <span class="small muted">S/O {{ a.father_name }} &middot; Father's mobile: {{ a.father_mobile or '—' }} &middot; ID #{{ a.student_id }}</span>
+      </div>
+      <div class="tag-row" style="margin-top:0;">
+        <span class="badge badge-{{ a.dropout_risk | lower }}">{{ a.dropout_risk }} risk</span>
+        <span class="badge badge-{{ a.performance_category | lower }}">{{ a.performance_category }}</span>
+      </div>
+    </div>
+    <div class="panel-body">
+      <textarea class="alert-message" readonly id="msg-{{ a.student_id }}">{{ a.body }}</textarea>
+      <div class="alert-actions">
+        <form method="post" action="{{ url_for('send_alert_email') }}" class="alert-email-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="student_id" value="{{ a.student_id }}">
+          <input type="email" name="email" class="alert-email-input" placeholder="Father's email address"
+                 value="{{ a.father_email }}" required maxlength="254" aria-label="Father's email address for {{ a.student_name }}">
+          <button type="submit" class="btn">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3" width="13" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 4l6 5 6-5" stroke="currentColor" stroke-width="1.3"/></svg>
+            Send email
+          </button>
+        </form>
+        <button type="button" class="btn btn-ghost copy-btn" data-target="msg-{{ a.student_id }}">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.3" stroke="currentColor" stroke-width="1.3"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span class="copy-label">Copy</span>
+        </button>
+        <a class="small" style="margin-left:auto; align-self:center;" href="{{ url_for('student_detail', student_id=a.student_id) }}">View full record &rarr;</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const ta = document.getElementById(btn.dataset.target);
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        const label = btn.querySelector(".copy-label");
+        const original = label.textContent;
+        label.textContent = "Copied!";
+        setTimeout(() => { label.textContent = original; }, 1500);
+      } catch (e) {
+        ta.select();
+        document.execCommand("copy");
+      }
+    });
+  });
+</script>
+{% endblock %}

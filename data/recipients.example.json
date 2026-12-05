@@ -1,0 +1,9 @@
+{
+  "administration": ["principal@example.com", "admin-office@example.com"],
+  "teaching_staff": {
+    "FA": ["fa-group-teacher@example.com"],
+    "Computer Science": ["cs-group-teacher@example.com"],
+    "Pre-Medical": ["premedical-group-teacher@example.com"],
+    "Pre-Engineering": ["preengineering-group-teacher@example.com"]
+  }
+}

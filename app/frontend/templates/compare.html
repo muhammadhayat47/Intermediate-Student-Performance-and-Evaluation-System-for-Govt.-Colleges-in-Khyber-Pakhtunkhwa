@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Compare Students{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Compare Two Students</h1>
+  <p class="lede">Search for two students by name to see their predicted performance and dropout risk side by side.</p>
+</div>
+
+{% if not models_ready %}
+<div class="warn-note">
+  <strong>Models not trained yet.</strong> Run <code>python scripts/run_pipeline.py</code> from the project root, then restart this app.
+</div>
+{% else %}
+
+{% if error %}<div class="error-note">{{ error }}</div>{% endif %}
+
+{% if candidates1 or candidates2 %}
+<div class="panel" style="margin-bottom:24px; padding:20px 24px;">
+  <h3 style="font-size:15px; margin-bottom:12px;">Did you mean one of these?</h3>
+  <div class="grid grid-2">
+    {% if candidates1 %}
+    <div>
+      <div class="small muted" style="margin-bottom:8px;">For "{{ name1 }}":</div>
+      {% for c in candidates1 %}
+      <a href="{{ url_for('compare', name1=c.name, id1=c.id, name2=name2, id2=id2) }}" class="suggest-item" style="display:block; border:1px solid var(--line); border-radius:var(--radius); margin-bottom:6px; text-decoration:none;">
+        <strong>{{ c.name }}</strong> <span class="muted">S/O {{ c.father_name }} · ID #{{ c.id }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if candidates2 %}
+    <div>
+      <div class="small muted" style="margin-bottom:8px;">For "{{ name2 }}":</div>
+      {% for c in candidates2 %}
+      <a href="{{ url_for('compare', name1=name1, id1=id1, name2=c.name, id2=c.id) }}" class="suggest-item" style="display:block; border:1px solid var(--line); border-radius:var(--radius); margin-bottom:6px; text-decoration:none;">
+        <strong>{{ c.name }}</strong> <span class="muted">S/O {{ c.father_name }} · ID #{{ c.id }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<form method="get" class="panel" style="padding:22px 26px; margin-bottom:28px;" id="compareForm">
+  <div class="form-grid" style="grid-template-columns: 1fr 1fr auto;">
+    <div class="field" style="position:relative;">
+      <label for="name1">First student name</label>
+      <input type="text" id="name1" name="name1" placeholder="Start typing a name…" value="{{ name1 }}" autocomplete="off" required>
+      <input type="hidden" id="id1" name="id1">
+      <div class="suggest-box" id="suggest1"></div>
+    </div>
+    <div class="field" style="position:relative;">
+      <label for="name2">Second student name</label>
+      <input type="text" id="name2" name="name2" placeholder="Start typing a name…" value="{{ name2 }}" autocomplete="off" required>
+      <input type="hidden" id="id2" name="id2">
+      <div class="suggest-box" id="suggest2"></div>
+    </div>
+    <div class="field" style="display:flex; align-items:flex-end;">
+      <button type="submit" class="btn">Compare</button>
+    </div>
+  </div>
+  <p class="small muted mt-0" style="margin-top:12px; margin-bottom:0;">Type a few letters and pick from the suggestions — several students can share a first name, so the suggestion also shows their father's name and ID.</p>
+</form>
+
+{% if student_a and student_b %}
+{% set a = student_a.record %}
+{% set b = student_b.record %}
+{% set ra = student_a.result %}
+{% set rb = student_b.result %}
+
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="result-head" style="border-radius:3px 3px 0 0;">
+      <div>
+        <div style="font-family:var(--font-display); font-size:19px; color:#fff;">{{ a.student_name }}</div>
+        <div class="small" style="color:#b7c0d6;">S/O {{ a.father_name }} · ID #{{ a.student_id }}</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="stat-row" style="margin:0 -20px 16px;">
+        <div class="stat-cell">
+          <div class="num">{{ ra.predicted_marks }}%</div>
+          <div class="label">Predicted marks</div>
+        </div>
+        <div class="stat-cell">
+          <div class="num" style="font-size:18px;"><span class="badge badge-{{ ra.dropout_risk | lower }}">{{ ra.dropout_risk }}</span></div>
+          <div class="label">Dropout risk</div>
+        </div>
+      </div>
+      <span class="badge badge-{{ ra.performance_category | lower }}">{{ ra.performance_category }} performance</span>
+      <table class="data-table" style="margin-top:16px;">
+        <tbody>
+          <tr><td>Attendance</td><td>{{ a.attendance_percentage }}%</td></tr>
+          <tr><td>Previous academic record</td><td>{{ a.previous_gpa_pct }}%</td></tr>
+          <tr><td>Midterm marks</td><td>{{ a.midterm_marks }}%</td></tr>
+          <tr><td>Failed subjects</td><td>{{ a.failed_subjects_count }}</td></tr>
+          <tr><td>Study hours/week</td><td>{{ a.study_hours_per_week }}</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted" style="margin-top:14px;"><a href="{{ url_for('student_detail', student_id=a.student_id) }}">View full details &rarr;</a></p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="result-head" style="border-radius:3px 3px 0 0;">
+      <div>
+        <div style="font-family:var(--font-display); font-size:19px; color:#fff;">{{ b.student_name }}</div>
+        <div class="small" style="color:#b7c0d6;">S/O {{ b.father_name }} · ID #{{ b.student_id }}</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="stat-row" style="margin:0 -20px 16px;">
+        <div class="stat-cell">
+          <div class="num">{{ rb.predicted_marks }}%</div>
+          <div class="label">Predicted marks</div>
+        </div>
+        <div class="stat-cell">
+          <div class="num" style="font-size:18px;"><span class="badge badge-{{ rb.dropout_risk | lower }}">{{ rb.dropout_risk }}</span></div>
+          <div class="label">Dropout risk</div>
+        </div>
+      </div>
+      <span class="badge badge-{{ rb.performance_category | lower }}">{{ rb.performance_category }} performance</span>
+      <table class="data-table" style="margin-top:16px;">
+        <tbody>
+          <tr><td>Attendance</td><td>{{ b.attendance_percentage }}%</td></tr>
+          <tr><td>Previous academic record</td><td>{{ b.previous_gpa_pct }}%</td></tr>
+          <tr><td>Midterm marks</td><td>{{ b.midterm_marks }}%</td></tr>
+          <tr><td>Failed subjects</td><td>{{ b.failed_subjects_count }}</td></tr>
+          <tr><td>Study hours/week</td><td>{{ b.study_hours_per_week }}</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted" style="margin-top:14px;"><a href="{{ url_for('student_detail', student_id=b.student_id) }}">View full details &rarr;</a></p>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:24px; padding:20px 24px;">
+  <h3 style="font-size:15px; margin-bottom:10px;">At a glance</h3>
+  <ul class="factor-list">
+    {% if ra.predicted_marks > rb.predicted_marks %}
+    <li class="factor-support"><span class="factor-dot"></span>{{ a.student_name }} has higher predicted marks ({{ ra.predicted_marks }}% vs {{ rb.predicted_marks }}%).</li>
+    {% elif rb.predicted_marks > ra.predicted_marks %}
+    <li class="factor-support"><span class="factor-dot"></span>{{ b.student_name }} has higher predicted marks ({{ rb.predicted_marks }}% vs {{ ra.predicted_marks }}%).</li>
+    {% else %}
+    <li><span class="factor-dot"></span>Both students have the same predicted marks.</li>
+    {% endif %}
+
+    {% set risk_order = {'Low': 0, 'Medium': 1, 'High': 2} %}
+    {% if risk_order[ra.dropout_risk] < risk_order[rb.dropout_risk] %}
+    <li class="factor-support"><span class="factor-dot"></span>{{ a.student_name }} has lower dropout risk ({{ ra.dropout_risk }} vs {{ rb.dropout_risk }}).</li>
+    {% elif risk_order[rb.dropout_risk] < risk_order[ra.dropout_risk] %}
+    <li class="factor-support"><span class="factor-dot"></span>{{ b.student_name }} has lower dropout risk ({{ rb.dropout_risk }} vs {{ ra.dropout_risk }}).</li>
+    {% else %}
+    <li><span class="factor-dot"></span>Both students fall in the same dropout risk category ({{ ra.dropout_risk }}).</li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  function wireUp(nameId, hiddenId, boxId) {
+    const nameInput = document.getElementById(nameId);
+    const hiddenInput = document.getElementById(hiddenId);
+    const box = document.getElementById(boxId);
+    let debounceTimer = null;
+
+    nameInput.addEventListener("input", () => {
+      hiddenInput.value = "";
+      const q = nameInput.value.trim();
+      clearTimeout(debounceTimer);
+      if (q.length < 2) { box.innerHTML = ""; box.classList.remove("open"); return; }
+      debounceTimer = setTimeout(async () => {
+        try {
+          const res = await fetch("/api/students-search?q=" + encodeURIComponent(q));
+          const items = await res.json();
+          if (!items.length) { box.innerHTML = ""; box.classList.remove("open"); return; }
+          box.innerHTML = items.map(it =>
+            `<div class="suggest-item" data-id="${it.id}" data-name="${it.name}">` +
+            `<strong>${it.name}</strong> <span class="muted">S/O ${it.father_name} · ID #${it.id}</span></div>`
+          ).join("");
+          box.classList.add("open");
+        } catch (e) { /* offline / server down — fail silently */ }
+      }, 180);
+    });
+
+    box.addEventListener("click", (e) => {
+      const item = e.target.closest(".suggest-item");
+      if (!item) return;
+      nameInput.value = item.dataset.name;
+      hiddenInput.value = item.dataset.id;
+      box.innerHTML = "";
+      box.classList.remove("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!box.contains(e.target) && e.target !== nameInput) {
+        box.classList.remove("open");
+      }
+    });
+  }
+
+  wireUp("name1", "id1", "suggest1");
+  wireUp("name2", "id2", "suggest2");
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Student Insight logo">
+  <defs>
+    <linearGradient id="si-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#25346b"/>
+      <stop offset="1" stop-color="#0c1127"/>
+    </linearGradient>
+    <linearGradient id="si-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6d683"/>
+      <stop offset="1" stop-color="#d9a032"/>
+    </linearGradient>
+    <linearGradient id="si-gold-dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9a032"/>
+      <stop offset="1" stop-color="#a8751c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#si-bg)"/>
+  <rect x="2.8" y="2.8" width="58.4" height="58.4" rx="15.2" fill="none" stroke="url(#si-gold)" stroke-width="1.6"/>
+
+  <!-- mortarboard: skirt first, then the flat top over it -->
+  <path d="M19 25.4 L32 31 L45 25.4 V34 C45 37.5 39 40.5 32 40.5 C25 40.5 19 37.5 19 34 Z" fill="url(#si-gold-dark)"/>
+  <path d="M32 10.5 L55 20.5 L32 30.5 L9 20.5 Z" fill="url(#si-gold)"/>
+
+  <!-- tassel -->
+  <path d="M52 22.8 V33" stroke="#f6d683" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="52" cy="35.2" r="2.2" fill="#f6d683"/>
+
+  <!-- rising bars: progress -->
+  <rect x="17.5" y="51" width="7" height="5.5" rx="1.6" fill="#8b9bff"/>
+  <rect x="28.5" y="47" width="7" height="9.5" rx="1.6" fill="#5cc8d7"/>
+  <rect x="39.5" y="43" width="7" height="13.5" rx="1.6" fill="#46c58a"/>
+</svg>

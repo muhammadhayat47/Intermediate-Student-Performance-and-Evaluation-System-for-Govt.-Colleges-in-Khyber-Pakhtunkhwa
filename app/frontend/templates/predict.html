@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}New Prediction{% endblock %}
+{% block head %}
+<style>
+  .live-panel { position: sticky; top: 12px; z-index: 5; margin: 0 0 20px; padding: 16px 20px;
+    background: var(--surface); border: 1px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+  .live-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .live-head strong { font-family: var(--font-display); font-size: 17px; color: var(--ink-900); }
+  .live-note { font-size: 12.5px; color: var(--ink-600); }
+  .live-body { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .live-figure { display: flex; align-items: baseline; gap: 6px; }
+  .live-figure .num { font-family: var(--font-display); font-size: 38px; font-weight: 700; color: var(--ink-900); line-height: 1; }
+  .live-figure .unit { font-size: 13px; color: var(--ink-600); }
+  .live-probs { font-size: 12.5px; color: var(--ink-600); }
+  .live-factors { margin: 12px 0 0; }
+  .live-status { font-size: 12.5px; color: var(--ink-600); margin-top: 8px; min-height: 16px; }
+  .live-status.error { color: var(--warning); }
+  .live-panel.stale .live-body, .live-panel.stale .live-factors { opacity: .45; }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Predict a Student's Outcome</h1>
+  <p class="lede">Enter a student's academic and background information to estimate their expected final marks and dropout risk.</p>
+</div>
+
+{% if not models_ready %}
+<div class="warn-note">
+  <strong>Models not trained yet.</strong> Run <code>python scripts/run_pipeline.py</code> from the project root, then restart this app.
+</div>
+{% else %}
+
+{% if error %}<div class="error-note">{{ error }}</div>{% endif %}
+
+<div class="live-panel" id="livePanel" aria-live="polite">
+  <div class="live-head">
+    <strong>Live prediction</strong>
+    <span class="live-note">Calculated automatically as you change the values &mdash; no button needed.</span>
+  </div>
+  <div class="live-body">
+    <div class="live-figure"><span class="num" id="liveMarks">&mdash;</span><span class="unit">% predicted final marks</span></div>
+    <span class="badge" id="liveCategory">&mdash;</span>
+    <span class="badge" id="liveRisk">&mdash;</span>
+    <span class="live-probs" id="liveProbs"></span>
+  </div>
+  <ul class="factor-list live-factors" id="liveFactors"></ul>
+  <div class="live-status" id="liveStatus">Calculating&hellip;</div>
+</div>
+
+<form method="post" class="panel" style="padding:26px 28px;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-section">
+    <h3>Student information</h3>
+    <div class="form-grid">
+      {% for key, label, placeholder in form_fields.identity %}
+      <div class="field">
+        <label for="{{ key }}">{{ label }}</label>
+        <input type="{{ 'email' if key == 'father_email' else 'text' }}" id="{{ key }}" name="{{ key }}" placeholder="{{ placeholder }}"
+               value="{{ submitted.get(key, '') }}" maxlength="254" required>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>Academic record</h3>
+    <div class="form-grid">
+      {% for key, label, min, max, step, default in form_fields.numeric %}
+      <div class="field">
+        <label for="{{ key }}">{{ label }}</label>
+        <input type="number" id="{{ key }}" name="{{ key }}" min="{{ min }}" max="{{ max }}" step="{{ step }}"
+               value="{{ submitted.get(key, default) }}" required>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>Background information</h3>
+    <div class="form-grid">
+      {% for key, label, options in form_fields.categorical %}
+      <div class="field">
+        <label for="{{ key }}">{{ label }}</label>
+        <select id="{{ key }}" name="{{ key }}" required>
+          {% for opt in options %}
+          <option value="{{ opt }}" {{ 'selected' if submitted.get(key) == opt }}>{{ opt.replace('_', ' ') }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <button type="submit" class="btn">Run Prediction</button>
+</form>
+
+{% if result %}
+<div class="result-panel">
+  <div class="result-head">
+    <div class="result-figure">
+      <div class="num">{{ result.predicted_marks }}<span style="font-size:22px;">%</span></div>
+      <div class="label">
+        {% if result.student_name %}{{ result.student_name }}{% if result.father_name %} S/O {{ result.father_name }}{% endif %}{% if result.program %} · {{ result.program }}{% endif %} — {% endif %}Predicted final marks
+      </div>
+      {% if result.father_email %}<div class="small" style="color:#b7c0d6; margin-top:4px;">Email: {{ result.father_email }}</div>{% endif %}
+    </div>
+    <div>
+      <span class="badge badge-{{ result.performance_category | lower }}">{{ result.performance_category }} performance</span>
+    </div>
+    <div>
+      <span class="badge badge-{{ result.dropout_risk | lower }}">{{ result.dropout_risk }} dropout risk</span>
+    </div>
+    {% if result.dropout_probabilities %}
+    <div class="small" style="color:#b7c0d6;">
+      Low {{ (result.dropout_probabilities.get('Low', 0) * 100) | round(0) }}% ·
+      Medium {{ (result.dropout_probabilities.get('Medium', 0) * 100) | round(0) }}% ·
+      High {{ (result.dropout_probabilities.get('High', 0) * 100) | round(0) }}%
+    </div>
+    {% endif %}
+  </div>
+  <div class="result-body">
+    <h3 style="font-size:15px; font-family:var(--font-body); color:var(--ink-600); margin-bottom:12px;">Contributing factors for this student</h3>
+    {% if result.contributing_factors %}
+    <ul class="factor-list">
+      {% for f in result.contributing_factors %}
+      <li class="factor-{{ f.type }}"><span class="factor-dot"></span>{{ f.text }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted small">No strong contributing factors detected — this student's profile is close to the cohort average.</p>
+    {% endif %}
+    <p class="small muted" style="margin-top:16px;">This is a risk indicator to support early intervention, not a definitive judgment. Use it alongside your own knowledge of the student.</p>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if models_ready %}
+<script>
+  (function () {
+    var FIELDS = [
+      {% for key, label, min, max, step, default in form_fields.numeric %}"{{ key }}",{% endfor %}
+      {% for key, label, options in form_fields.categorical %}"{{ key }}",{% endfor %}
+    ];
+    var URL = "{{ url_for('api_predict_live') }}";
+    var TOKEN = "{{ csrf_token() }}";
+
+    var panel = document.getElementById("livePanel");
+    if (!panel) return;
+    var elMarks = document.getElementById("liveMarks");
+    var elCategory = document.getElementById("liveCategory");
+    var elRisk = document.getElementById("liveRisk");
+    var elProbs = document.getElementById("liveProbs");
+    var elFactors = document.getElementById("liveFactors");
+    var elStatus = document.getElementById("liveStatus");
+
+    var timer = null;
+    var latest = 0;  // only the newest answer is shown
+
+    function collect() {
+      var data = {};
+      FIELDS.forEach(function (key) {
+        var el = document.getElementById(key);
+        if (el) data[key] = el.value;
+      });
+      return data;
+    }
+
+    function setBadge(el, text, prefix) {
+      el.textContent = text;
+      el.className = "badge badge-" + String(text).toLowerCase();
+    }
+
+    function showMessage(text, isError) {
+      panel.classList.add("stale");
+      elStatus.textContent = text;
+      elStatus.className = "live-status" + (isError ? " error" : "");
+    }
+
+    function render(d) {
+      panel.classList.remove("stale");
+      elMarks.textContent = d.predicted_marks;
+      setBadge(elCategory, d.performance_category + " performance");
+      elCategory.className = "badge badge-" + d.performance_category.toLowerCase();
+      setBadge(elRisk, d.dropout_risk + " dropout risk");
+      elRisk.className = "badge badge-" + d.dropout_risk.toLowerCase();
+
+      var p = d.dropout_probabilities;
+      elProbs.textContent = p
+        ? "Low " + Math.round((p.Low || 0) * 100) + "% \u00b7 Medium " + Math.round((p.Medium || 0) * 100) +
+          "% \u00b7 High " + Math.round((p.High || 0) * 100) + "%"
+        : "";
+
+      elFactors.textContent = "";
+      (d.contributing_factors || []).slice(0, 4).forEach(function (f) {
+        var li = document.createElement("li");
+        li.className = "factor-" + f.type;
+        var dot = document.createElement("span");
+        dot.className = "factor-dot";
+        li.appendChild(dot);
+        li.appendChild(document.createTextNode(f.text));  // text only, never HTML
+        elFactors.appendChild(li);
+      });
+
+      elStatus.textContent = "Updated just now. This is an estimate to support early help, not a final judgment.";
+      elStatus.className = "live-status";
+    }
+
+    function run() {
+      var mine = ++latest;
+      elStatus.textContent = "Calculating\u2026";
+      fetch(URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": TOKEN },
+        body: JSON.stringify(collect())
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (mine !== latest) return;
+          if (d.ok) render(d);
+          else showMessage(d.error || "Fill in every academic and background field to see the prediction.", true);
+        })
+        .catch(function () {
+          if (mine === latest) showMessage("Could not calculate right now. Is the server still running?", true);
+        });
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(run, 350);  // wait until the person pauses typing
+    }
+
+    FIELDS.forEach(function (key) {
+      var el = document.getElementById(key);
+      if (!el) return;
+      el.addEventListener("input", schedule);
+      el.addEventListener("change", schedule);
+    });
+    run();  // show a prediction for the starting values straight away
+  })();
+</script>
+{% endif %}
+{% endblock %}

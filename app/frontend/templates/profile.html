@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>My Profile</h1>
+  <p class="lede">View and manage your account information.</p>
+</div>
+
+<div class="grid-2">
+  <!-- Profile Information -->
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Account Information</h3>
+    </div>
+    <div class="panel-body">
+      <div style="margin-bottom: 18px;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Full Name</label>
+        <div style="font-size: 16px; color: var(--ink-900); margin-top: 4px;">{{ user.full_name }}</div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Username</label>
+        <div style="font-size: 16px; color: var(--ink-900); margin-top: 4px;">@{{ user.username }}</div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Email</label>
+        <div style="font-size: 16px; color: var(--ink-900); margin-top: 4px;">{{ user.email }}</div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Role</label>
+        <div style="margin-top: 4px;">
+          {% if user.is_admin() %}
+            <span class="badge" style="background: var(--primary-soft); color: var(--primary);">
+              👑 Administrator
+            </span>
+          {% elif user.is_teacher() %}
+            <span class="badge" style="background: var(--info-soft); color: var(--info);">
+              👨‍🏫 Teacher
+            </span>
+          {% else %}
+            <span class="badge" style="background: var(--success-soft); color: var(--success);">
+              👤 User
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="margin-bottom: 0;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Member Since</label>
+        <div style="font-size: 14px; color: var(--ink-800); margin-top: 4px;">
+          {{ user.created_at.strftime('%B %d, %Y') }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security & Settings -->
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Security & Settings</h3>
+    </div>
+    <div class="panel-body">
+      <div style="margin-bottom: 18px;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Last Login</label>
+        <div style="font-size: 14px; color: var(--ink-800); margin-top: 4px;">
+          {% if user.last_login %}
+            {{ user.last_login.strftime('%B %d, %Y at %I:%M %p') }}
+          {% else %}
+            Never
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Last IP Address</label>
+        <div style="font-size: 14px; color: var(--ink-800); margin-top: 4px;">
+          {{ user.last_ip or 'Not recorded' }}
+        </div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="color: var(--ink-600); font-size: 12px; text-transform: uppercase;">Account Status</label>
+        <div style="margin-top: 4px;">
+          {% if user.is_active %}
+            <span class="badge" style="background: var(--success-soft); color: var(--success);">
+              ✓ Active
+            </span>
+          {% else %}
+            <span class="badge" style="background: var(--danger-soft); color: var(--danger);">
+              ✗ Inactive
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line);">
+        <a href="{{ url_for('auth.change_password') }}" class="btn" style="width: 100%; text-align: center;">
+          Change Password
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

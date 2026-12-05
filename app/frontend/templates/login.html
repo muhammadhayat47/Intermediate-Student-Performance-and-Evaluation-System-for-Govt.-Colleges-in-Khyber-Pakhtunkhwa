@@ -1,0 +1,45 @@
+{% extends "auth_base.html" %}
+{% block title %}Sign in{% endblock %}
+
+{% block auth_body %}
+<h1>Sign in</h1>
+<p class="auth-lede">Sign in to open the dashboard.</p>
+
+{% if error %}
+<div class="auth-alert error" role="alert">{{ error }}</div>
+{% if 'Incorrect' in error %}
+<p class="auth-lede" style="font-size:12.5px; margin-top:-8px;">Check the spelling of your email (the full address, for example name@gmail.com) and Caps Lock. Press <strong>Show</strong> to see the password you type. Forgotten it? Use <strong>Forgot password?</strong> below.</p>
+{% endif %}
+{% endif %}
+
+<form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="auth-field">
+    <label for="email">Email</label>
+    <div class="auth-input">
+      <input type="email" id="email" name="email" placeholder="name@example.com"
+             autocomplete="email" autofocus required maxlength="120">
+    </div>
+  </div>
+
+  <div class="auth-field">
+    <label for="password">Password</label>
+    <div class="auth-input has-toggle">
+      <input type="password" id="password" name="password" placeholder="Your password"
+             autocomplete="current-password" required maxlength="500">
+      <button type="button" class="toggle-pw" data-target="password" aria-label="Show or hide password">Show</button>
+    </div>
+  </div>
+
+  <div style="text-align:right; margin:-6px 0 14px; font-size:13px;">
+    <a href="{{ url_for('auth.forgot_password') }}" style="color:var(--link); text-decoration:none; font-weight:500;">Forgot password?</a>
+  </div>
+
+  <label class="auth-check"><input type="checkbox" name="remember" value="on"> Keep me signed in on this computer</label>
+
+  <button type="submit" class="btn auth-btn">Sign in</button>
+</form>
+
+<p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.signup') }}">Sign up</a></p>
+{% endblock %}

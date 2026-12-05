@@ -1,0 +1,105 @@
+{
+  "best_model": "Random Forest",
+  "has_xgboost": true,
+  "comparison": [
+    {
+      "model": "Random Forest",
+      "Accuracy": 0.81,
+      "Precision_macro": 0.7775,
+      "Recall_macro": 0.7697,
+      "F1_macro": 0.7735,
+      "Recall_High_Risk": 0.7692,
+      "ROC_AUC_macro": 0.9155,
+      "CV_F1_macro_mean": 0.708,
+      "train_time_sec": 0.931
+    },
+    {
+      "model": "Logistic Regression",
+      "Accuracy": 0.785,
+      "Precision_macro": 0.72,
+      "Recall_macro": 0.7624,
+      "F1_macro": 0.7371,
+      "Recall_High_Risk": 0.8077,
+      "ROC_AUC_macro": 0.9143,
+      "CV_F1_macro_mean": 0.7255,
+      "train_time_sec": 0.105
+    },
+    {
+      "model": "XGBoost",
+      "Accuracy": 0.79,
+      "Precision_macro": 0.7448,
+      "Recall_macro": 0.7181,
+      "F1_macro": 0.7293,
+      "Recall_High_Risk": 0.6923,
+      "ROC_AUC_macro": 0.9156,
+      "CV_F1_macro_mean": 0.7174,
+      "train_time_sec": 1.436
+    },
+    {
+      "model": "Gradient Boosting",
+      "Accuracy": 0.785,
+      "Precision_macro": 0.7344,
+      "Recall_macro": 0.7187,
+      "F1_macro": 0.7256,
+      "Recall_High_Risk": 0.6923,
+      "ROC_AUC_macro": 0.9174,
+      "CV_F1_macro_mean": 0.7082,
+      "train_time_sec": 2.679
+    },
+    {
+      "model": "SVM (RBF)",
+      "Accuracy": 0.745,
+      "Precision_macro": 0.6625,
+      "Recall_macro": 0.673,
+      "F1_macro": 0.6674,
+      "Recall_High_Risk": 0.6154,
+      "ROC_AUC_macro": 0.9105,
+      "CV_F1_macro_mean": 0.6994,
+      "train_time_sec": 0.192
+    },
+    {
+      "model": "Decision Tree",
+      "Accuracy": 0.685,
+      "Precision_macro": 0.5899,
+      "Recall_macro": 0.6161,
+      "F1_macro": 0.5995,
+      "Recall_High_Risk": 0.5769,
+      "ROC_AUC_macro": 0.7519,
+      "CV_F1_macro_mean": 0.6351,
+      "train_time_sec": 0.027
+    }
+  ],
+  "best_model_metrics": {
+    "model": "Random Forest",
+    "Accuracy": 0.81,
+    "Precision_macro": 0.7775,
+    "Recall_macro": 0.7697,
+    "F1_macro": 0.7735,
+    "Recall_High_Risk": 0.7692,
+    "ROC_AUC_macro": 0.9155,
+    "CV_F1_macro_mean": 0.708,
+    "train_time_sec": 0.931
+  },
+  "confusion_matrix_labels": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "confusion_matrix": [
+    [
+      107,
+      13,
+      0
+    ],
+    [
+      14,
+      35,
+      5
+    ],
+    [
+      0,
+      6,
+      20
+    ]
+  ]
+}

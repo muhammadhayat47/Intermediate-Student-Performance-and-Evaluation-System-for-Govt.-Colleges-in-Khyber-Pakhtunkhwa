@@ -1,0 +1,14 @@
+<style>
+  .notify-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 20px; }
+  .notify-tabs a {
+    padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px;
+    font-size: 14px; color: var(--ink-600); text-decoration: none; background: var(--surface);
+  }
+  .notify-tabs a:hover { color: var(--ink-900); border-color: var(--line-strong); }
+  .notify-tabs a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .notify-tabs .optional { font-size: 11px; opacity: .8; margin-left: 4px; }
+</style>
+<nav class="notify-tabs" aria-label="Notification types">
+  <a href="{{ url_for('notifications') }}" class="{{ 'active' if notify_tab == 'alerts' }}">Alerts for at-risk students</a>
+  <a href="{{ url_for('notifications_appreciation') }}" class="{{ 'active' if notify_tab == 'appreciation' }}">Extra &amp; bonus performance SMS<span class="optional">(optional)</span></a>
+</nav>

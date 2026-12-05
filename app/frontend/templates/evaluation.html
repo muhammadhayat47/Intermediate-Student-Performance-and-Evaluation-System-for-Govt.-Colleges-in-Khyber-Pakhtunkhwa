@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Performance Evaluation{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Performance Evaluation</h1>
+  <p class="lede">Evaluation of the whole college, each program and individual students, using three criteria: attendance, high marks, and discipline/uniform.</p>
+</div>
+
+{% if not summary %}
+<div class="empty-state">
+  <h3>No up-to-date data yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py --force</code> from the project root, then reload this page.</p>
+</div>
+{% else %}
+{% set o = summary.overall %}
+
+<div class="panel" style="margin-bottom:24px;">
+  <div class="panel-head"><h3>Overall college performance</h3><span class="meta">{{ o.students }} students</span></div>
+  <div class="stat-row">
+    <div class="stat-cell"><div class="num">{{ o.avg_score }}</div><div class="label">Evaluation score (0&ndash;100)</div></div>
+    <div class="stat-cell"><div class="num"><span class="badge badge-{{ o.grade_class }}">{{ o.grade }}</span></div><div class="label">College grade</div></div>
+    <div class="stat-cell"><div class="num">{{ o.avg_attendance }}%</div><div class="label">Attendance</div></div>
+    <div class="stat-cell"><div class="num">{{ o.avg_marks }}%</div><div class="label">Marks</div></div>
+    <div class="stat-cell"><div class="num">{{ o.avg_discipline_pct }}%</div><div class="label">Discipline / uniform</div></div>
+  </div>
+  <div class="panel-body">
+    <p class="small muted" style="margin:0;">
+      Score = {{ (summary.weights.attendance * 100) | int }}% attendance + {{ (summary.weights.marks * 100) | int }}% marks + {{ (summary.weights.discipline * 100) | int }}% discipline/uniform (discipline score &times; 10).
+      Grades: Outstanding &ge; 80, Good &ge; 65, Satisfactory &ge; 50, Needs Improvement &lt; 50.
+    </p>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:24px;">
+  <div class="panel-head"><h3>Program-wise performance</h3><span class="meta">Best to weakest</span></div>
+  <div class="panel-body" style="padding:0; overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr><th>Program</th><th>Students</th><th>Score</th><th>Grade</th><th>Attendance</th><th>Marks</th><th>Discipline</th>
+          <th>Outstanding</th><th>Good</th><th>Satisfactory</th><th>Needs Improvement</th></tr>
+      </thead>
+      <tbody>
+        {% for p in summary.programs %}
+        <tr>
+          <td><a href="{{ url_for('program_detail', program_name=p.program) }}">{{ p.program }}</a></td>
+          <td>{{ p.students }}</td>
+          <td>{{ p.avg_score }}</td>
+          <td><span class="badge badge-{{ p.grade_class }}">{{ p.grade }}</span></td>
+          <td>{{ p.avg_attendance }}%</td>
+          <td>{{ p.avg_marks }}%</td>
+          <td>{{ p.avg_discipline_pct }}%</td>
+          <td>{{ p.grade_pct['Outstanding'] }}%</td>
+          <td>{{ p.grade_pct['Good'] }}%</td>
+          <td>{{ p.grade_pct['Satisfactory'] }}%</td>
+          <td>{{ p.grade_pct['Needs Improvement'] }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:24px;">
+  {% for title, rows in [('Top 10 students', summary.top), ('Students needing most support', summary.bottom)] %}
+  <div class="panel">
+    <div class="panel-head"><h3>{{ title }}</h3></div>
+    <div class="panel-body" style="padding:0; overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>Roll No</th><th>Name</th><th>Att.</th><th>Marks</th><th>Disc.</th><th>Score</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr class="row-clickable" onclick="window.location='{{ url_for('student_detail', student_id=r.student_id) }}'">
+            <td>{{ r.roll_no }}</td>
+            <td>{{ r.student_name }}</td>
+            <td>{{ r.attendance }}%</td>
+            <td>{{ r.marks }}</td>
+            <td>{{ r.discipline }}</td>
+            <td><span class="badge badge-{{ r.grade_class }}">{{ r.score }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<p class="small muted">Evaluate one particular student: <a href="{{ url_for('search_student') }}">Find Student</a> (roll no / name / father name) &mdash; their detail page shows their evaluation score.</p>
+{% endif %}
+{% endblock %}

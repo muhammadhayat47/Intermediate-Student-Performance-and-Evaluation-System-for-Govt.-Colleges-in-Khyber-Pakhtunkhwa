@@ -1,0 +1,7 @@
+model,MAE,RMSE,R2,CV_R2_mean,CV_R2_std,train_time_sec
+Linear Regression,4.118,5.28,0.8634,0.8735,0.0236,0.091
+Gradient Boosting,4.417,5.599,0.8464,0.8556,0.025,0.812
+XGBoost,4.451,5.69,0.8413,0.8505,0.0267,0.888
+Random Forest,4.462,5.699,0.8409,0.848,0.0223,0.836
+Support Vector Regressor,4.621,5.791,0.8356,0.8567,0.0209,0.094
+Decision Tree,5.362,6.815,0.7724,0.7208,0.0357,0.037

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Student Records{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Student Records</h1>
+  <p class="lede">The first 20 students on record, in ID order, showing the model's predictions alongside their actual recorded outcomes.</p>
+</div>
+
+{% if not models_ready or not rows %}
+<div class="empty-state">
+  <h3>No data to show yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py</code> from the project root to generate data and train the models.</p>
+</div>
+{% else %}
+<div class="panel">
+  <div class="panel-body" style="padding:0; overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th><th>Roll No</th><th>Name</th><th>Father Name</th><th>Father Mobile</th><th>Program</th><th>Age</th><th>Attendance</th><th>Assignment</th><th>Quiz</th>
+          <th>Actual marks</th><th>Predicted marks</th><th>Predicted category</th>
+          <th>Actual risk</th><th>Predicted risk</th><th>Report</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="row-clickable" onclick="window.location='{{ url_for('student_detail', student_id=r.student_id) }}'">
+          <td>#{{ r.student_id }}</td>
+          <td>{{ r.roll_no }}</td>
+          <td>{{ r.student_name }}</td>
+          <td>{{ r.father_name }}</td>
+          <td>{{ r.father_mobile }}</td>
+          <td>{{ r.program }}</td>
+          <td>{{ r.age }}</td>
+          <td>{{ r.attendance }}%</td>
+          <td>{{ r.assignment }}%</td>
+          <td>{{ r.quiz }}%</td>
+          <td>{{ r.actual_marks }}</td>
+          <td>{{ r.predicted_marks }}</td>
+          <td><span class="badge badge-{{ r.predicted_category | lower }}">{{ r.predicted_category }}</span></td>
+          <td><span class="badge badge-{{ r.actual_dropout | lower }}">{{ r.actual_dropout }}</span></td>
+          <td><span class="badge badge-{{ r.predicted_dropout | lower }}">{{ r.predicted_dropout }}</span></td>
+          <td><a class="btn btn-ghost" href="{{ url_for('student_pdf', student_id=r.student_id) }}" onclick="event.stopPropagation()">PDF</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small muted" style="margin-top:16px;">Click any row to see that student's full details, or click <strong>PDF</strong> to download that student's own report. Want to test a hypothetical student instead? Use <a href="{{ url_for('predict_page') }}">New Prediction</a>.</p>
+{% endif %}
+
+{% endblock %}

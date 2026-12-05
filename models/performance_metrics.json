@@ -1,0 +1,69 @@
+{
+  "best_model": "Linear Regression",
+  "has_xgboost": true,
+  "comparison": [
+    {
+      "model": "Linear Regression",
+      "MAE": 4.118,
+      "RMSE": 5.28,
+      "R2": 0.8634,
+      "CV_R2_mean": 0.8735,
+      "CV_R2_std": 0.0236,
+      "train_time_sec": 0.091
+    },
+    {
+      "model": "Gradient Boosting",
+      "MAE": 4.417,
+      "RMSE": 5.599,
+      "R2": 0.8464,
+      "CV_R2_mean": 0.8556,
+      "CV_R2_std": 0.025,
+      "train_time_sec": 0.812
+    },
+    {
+      "model": "XGBoost",
+      "MAE": 4.451,
+      "RMSE": 5.69,
+      "R2": 0.8413,
+      "CV_R2_mean": 0.8505,
+      "CV_R2_std": 0.0267,
+      "train_time_sec": 0.888
+    },
+    {
+      "model": "Random Forest",
+      "MAE": 4.462,
+      "RMSE": 5.699,
+      "R2": 0.8409,
+      "CV_R2_mean": 0.848,
+      "CV_R2_std": 0.0223,
+      "train_time_sec": 0.836
+    },
+    {
+      "model": "Support Vector Regressor",
+      "MAE": 4.621,
+      "RMSE": 5.791,
+      "R2": 0.8356,
+      "CV_R2_mean": 0.8567,
+      "CV_R2_std": 0.0209,
+      "train_time_sec": 0.094
+    },
+    {
+      "model": "Decision Tree",
+      "MAE": 5.362,
+      "RMSE": 6.815,
+      "R2": 0.7724,
+      "CV_R2_mean": 0.7208,
+      "CV_R2_std": 0.0357,
+      "train_time_sec": 0.037
+    }
+  ],
+  "best_model_metrics": {
+    "model": "Linear Regression",
+    "MAE": 4.118,
+    "RMSE": 5.28,
+    "R2": 0.8634,
+    "CV_R2_mean": 0.8735,
+    "CV_R2_std": 0.0236,
+    "train_time_sec": 0.091
+  }
+}

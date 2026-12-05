@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block head %}
+<style>
+  .auth-container {
+    max-width: 420px;
+    margin: 10vh auto;
+    padding: 0 20px;
+  }
+  .auth-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+  }
+  .auth-header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .auth-header .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .auth-header .logo img {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+  }
+  .auth-header h1 {
+    font-size: 28px;
+    margin: 0 0 8px;
+    color: var(--ink-900);
+  }
+  .auth-subtitle {
+    color: var(--ink-600);
+    font-size: 14px;
+    margin: 0;
+  }
+  .form-group {
+    margin-bottom: 18px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-800);
+    margin-bottom: 6px;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 15px;
+    color: var(--ink-900);
+    font-family: var(--font-body);
+    transition: var(--transition);
+  }
+  .form-group input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+  .form-group input::placeholder {
+    color: var(--ink-400);
+  }
+  .form-group.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-group.checkbox input {
+    width: auto;
+    margin: 0;
+  }
+  .form-group.checkbox label {
+    margin: 0;
+    font-size: 14px;
+  }
+  .submit-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    margin-top: 10px;
+  }
+  .submit-btn:hover {
+    background: var(--primary-light);
+  }
+  .submit-btn:active {
+    background: var(--primary-dark);
+  }
+  .error-message {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+  .success-message {
+    background: var(--success-soft);
+    color: var(--success);
+    border: 1px solid var(--success);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+  .auth-footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--ink-600);
+  }
+  .auth-footer p {
+    margin: 8px 0;
+  }
+  .auth-footer a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .auth-footer a:hover {
+    text-decoration: underline;
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0;
+    color: var(--ink-600);
+    font-size: 13px;
+  }
+  .divider::before,
+  .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+  <div class="auth-panel">
+    <div class="auth-header">
+      <div class="logo">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="Logo">
+        <strong>Student Insight</strong>
+      </div>
+      <h1>Sign In</h1>
+      <p class="auth-subtitle">Access your student records and analytics</p>
+    </div>
+
+    {% if error %}
+    <div class="error-message">
+      <strong>⚠ Error:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Username/Email -->
+      <div class="form-group">
+        <label for="username">Username or Email</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          placeholder="Enter your username"
+          required
+          autofocus
+          autocomplete="username">
+      </div>
+
+      <!-- Password -->
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Enter your password"
+          required
+          autocomplete="current-password">
+      </div>
+
+      <!-- Remember Me -->
+      <div class="form-group checkbox">
+        <input
+          type="checkbox"
+          id="remember"
+          name="remember"
+          value="on">
+        <label for="remember">Keep me signed in</label>
+      </div>
+
+      <button type="submit" class="submit-btn">Sign In</button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <div class="auth-footer">
+      <p>Don't have an account? <a href="{{ url_for('auth.signup') }}">Create one</a></p>
+      <p><a href="{{ url_for('auth.login') }}">Forgot password?</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

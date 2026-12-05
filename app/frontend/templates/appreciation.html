@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Extra &amp; Bonus Performance SMS{% endblock %}
+{% block head %}
+<style>
+  .tier-filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .tier-filter a {
+    padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px;
+    font-size: 13px; color: var(--ink-600); text-decoration: none;
+  }
+  .tier-filter a.active { border-color: var(--primary); color: var(--primary-light); background: var(--info-soft); }
+  .sms-count { font-size: 12px; color: var(--ink-600); margin: 6px 0 12px; }
+  .tier-note { font-size: 13px; color: var(--ink-600); margin: 0 0 18px; line-height: 1.55; }
+  .gateway { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 18px; font-size: 14px; line-height: 1.55; }
+  .gateway.live { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+  .gateway.test { border-color: var(--warning); background: var(--warning-soft); color: var(--warning); }
+  .gateway.off  { border-color: var(--line-strong); background: var(--surface-alt); color: var(--ink-800); }
+  .gateway code { font-size: 12.5px; }
+  .send-all-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; }
+  .btn-send { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-send:hover { background: var(--primary-light); }
+  .btn-send[disabled] { opacity: .5; cursor: not-allowed; }
+  .sent-badge { font-size: 12.5px; color: var(--success); font-weight: 600; align-self: center; }
+  .inline-form { display: inline; margin: 0; }
+  .resend { background: none; border: none; color: var(--ink-600); font-size: 12px; text-decoration: underline; cursor: pointer; padding: 0 4px; }
+  .flash-stack { display: grid; gap: 10px; margin: 0 0 18px; }
+  .flash { padding: 11px 14px; border-radius: var(--radius); border: 1px solid var(--line); font-size: 14px; background: var(--surface-alt); color: var(--ink-800); }
+  .flash-success { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+  .flash-info    { border-color: var(--info);    background: var(--info-soft);    color: var(--info); }
+  .flash-warning { border-color: var(--warning); background: var(--warning-soft); color: var(--warning); }
+  .flash-danger  { border-color: var(--danger);  background: var(--danger-soft);  color: var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <h1>Extra &amp; Bonus Performance SMS</h1>
+  <p class="lede">Good-news messages for the parents of students with bonus or extra performance.</p>
+</div>
+
+{% set notify_tab = 'appreciation' %}
+{% include "_notify_tabs.html" %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-stack">
+  {% for category, message in messages %}<div class="flash flash-{{ category }}" role="status">{{ message }}</div>{% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+{% if sms.mode == 'live' %}
+<div class="gateway live">
+  <strong>Automatic sending is on</strong> (gateway: {{ sms.provider }}). The server sends the SMS itself &mdash; no phone needed.
+  Sent so far: <strong>{{ sms.sent_total }}</strong>. Each parent gets each kind of message only once; at most {{ sms.max_batch }} per click.
+  {% if sms.auto_send %}Scheduled sending: <strong>on</strong>, every {{ '%g' % sms.auto_hours }} hours{% if sms.auto_last_run %} (last run {{ sms.auto_last_run }}){% endif %}.
+  {% else %}Scheduled sending: off (use the buttons below, or set <code>auto_send</code> in <code>data/sms.json</code>).{% endif %}
+</div>
+{% elif sms.mode == 'dry-run' %}
+<div class="gateway test">
+  <strong>Test mode.</strong> The buttons below behave like real sending but <strong>nothing leaves this computer</strong>; they only write
+  <code>data/sms_log.json</code>. Set <code>dry_run</code> to <code>false</code> in <code>data/sms.json</code> to send for real.
+</div>
+{% else %}
+<div class="gateway off">
+  <strong>Automatic sending is not set up yet.</strong> To make the server send SMS by itself, copy
+  <code>data/sms.example.json</code> to <code>data/sms.json</code>, fill in your SMS gateway details (Twilio, or a local
+  bulk-SMS provider), and restart the app. Until then you can still use <strong>Phone app</strong>
+  or <strong>Copy</strong> on each card. (The numbers in this demo are synthetic.)
+</div>
+{% endif %}
+
+<p class="tier-note">
+  <strong>Bonus</strong> = outstanding overall (evaluation score 80 or above: 40% attendance, 40% marks, 20% discipline).
+  <strong>Extra</strong> = a standout in at least one area (attendance 95%+, discipline 9+/10, or marks 85%+),
+  passing, and not High dropout risk. These messages are recognition only &mdash; they do not promise marks, fees or prizes.
+  Thresholds can be changed at the top of the appreciation section in <code>app/backend/notifications.py</code>.
+</p>
+
+{% if data_missing %}
+<div class="empty-state">
+  <h3>No up-to-date data yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py</code> from the project root, then restart this app.</p>
+</div>
+{% elif not items %}
+<div class="empty-state">
+  <h3>No students match right now</h3>
+  <p>Nobody currently qualifies for {{ tier or 'a bonus or extra performance' }} message.</p>
+</div>
+{% else %}
+
+<div class="tier-filter">
+  <a href="{{ url_for('notifications_appreciation') }}" class="{{ 'active' if not tier }}">All ({{ counts.Bonus + counts.Extra }})</a>
+  <a href="{{ url_for('notifications_appreciation', tier='Bonus') }}" class="{{ 'active' if tier == 'Bonus' }}">Bonus ({{ counts.Bonus }})</a>
+  <a href="{{ url_for('notifications_appreciation', tier='Extra') }}" class="{{ 'active' if tier == 'Extra' }}">Extra ({{ counts.Extra }})</a>
+</div>
+
+<div class="send-all-bar">
+  <form method="post" action="{{ url_for('send_appreciation_sms') }}" class="inline-form"
+        onsubmit="return confirm('Send {{ pending if pending < sms.max_batch else sms.max_batch }} SMS to parents now{% if sms.mode == 'dry-run' %} (test mode - nothing is really sent){% endif %}? Real SMS use gateway credit and cannot be undone.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="tier" value="{{ tier }}">
+    <button type="submit" class="btn btn-send" {% if sms.mode == 'off' or pending == 0 %}disabled{% endif %}>
+      Send to all waiting ({{ pending }})
+    </button>
+  </form>
+  <span class="small muted">
+    {% if sms.mode == 'off' %}Set up a gateway to enable sending.
+    {% elif pending == 0 %}Everyone listed has been sent their message (or has no valid mobile number).
+    {% else %}Skips anyone already sent and anyone without a valid mobile number.{% endif %}
+  </span>
+</div>
+
+<p class="small muted" style="margin-bottom:20px;">
+  Showing {{ items|length }} of {{ total }} student{{ 's' if total != 1 }}, bonus first and highest score first.
+</p>
+
+<div class="alert-list">
+  {% for a in items %}
+  <div class="panel alert-card">
+    <div class="panel-head">
+      <div>
+        <strong>{{ a.student_name }}</strong>
+        <span class="small muted">S/O {{ a.father_name }} &middot; Father's mobile: {{ a.father_mobile or '—' }} &middot; ID #{{ a.student_id }}{% if a.program %} &middot; {{ a.program }}{% endif %}</span>
+      </div>
+      <div class="tag-row" style="margin-top:0;">
+        <span class="badge {{ 'badge-excellent' if a.tier == 'Bonus' else 'badge-good' }}">{{ a.tier }} performance</span>
+        <span class="badge badge-info">Score {{ a.score }}</span>
+      </div>
+    </div>
+    <div class="panel-body">
+      <textarea class="alert-message" readonly id="sms-{{ a.student_id }}">{{ a.sms }}</textarea>
+      <div class="sms-count">{{ a.sms|length }} characters (about {{ 1 if a.sms|length <= 160 else ((a.sms|length) / 153)|round(0, 'ceil')|int }} SMS part{{ 's' if a.sms|length > 160 }})</div>
+      <div class="alert-actions">
+
+        {% if a.sent_at %}
+        <span class="sent-badge">&#10003; Sent {{ a.sent_at }}</span>
+        <form method="post" action="{{ url_for('send_appreciation_sms') }}" class="inline-form"
+              onsubmit="return confirm('Send this SMS to {{ a.father_name }} again?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="student_id" value="{{ a.student_id }}">
+          <input type="hidden" name="tier" value="{{ tier }}">
+          <input type="hidden" name="resend" value="1">
+          <button type="submit" class="resend" {% if sms.mode == 'off' %}disabled{% endif %}>Resend</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('send_appreciation_sms') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="student_id" value="{{ a.student_id }}">
+          <input type="hidden" name="tier" value="{{ tier }}">
+          <button type="submit" class="btn btn-send"
+                  {% if sms.mode == 'off' %}disabled title="Set up an SMS gateway first"
+                  {% elif not a.sms_number %}disabled title="No valid mobile number"{% endif %}>
+            Send SMS now
+          </button>
+        </form>
+        {% endif %}
+
+        <a class="btn btn-ghost" href="sms:{{ a.sms_number }}?body={{ a.sms | urlencode }}" title="Open in this computer's / phone's SMS app">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 3h11v8h-6l-3 2.5V11h-2V3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          Phone app
+        </a>
+        <button type="button" class="btn btn-ghost copy-btn" data-target="sms-{{ a.student_id }}">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.3" stroke="currentColor" stroke-width="1.3"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span class="copy-label">Copy</span>
+        </button>
+        <a class="small" style="margin-left:auto; align-self:center;" href="{{ url_for('student_detail', student_id=a.student_id) }}">View full record &rarr;</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const ta = document.getElementById(btn.dataset.target);
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        const label = btn.querySelector(".copy-label");
+        const original = label.textContent;
+        label.textContent = "Copied!";
+        setTimeout(() => { label.textContent = original; }, 1500);
+      } catch (e) {
+        ta.select();
+        document.execCommand("copy");
+      }
+    });
+  });
+</script>
+{% endblock %}

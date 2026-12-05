@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Program Breakdown{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Program-wise Performance &amp; Dropout Risk</h1>
+  <p class="lede">How each group (FA, Computer Science, Pre-Medical, Pre-Engineering) compares on average marks, attendance, and dropout risk.</p>
+</div>
+
+{% if not rows %}
+<div class="empty-state">
+  <h3>No data to show yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py</code> from the project root to generate data.</p>
+</div>
+{% else %}
+
+<div class="grid grid-2" style="margin-bottom:28px;">
+  {% for r in rows %}
+  <div class="panel">
+    <div class="panel-head">
+      <h3>{{ r.program }}</h3>
+      <span class="meta">{{ r.total_students }} students</span>
+    </div>
+    <div class="stat-row">
+      <div class="stat-cell">
+        <div class="num">{{ r.avg_marks }}%</div>
+        <div class="label">Average marks</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">{{ r.avg_attendance }}%</div>
+        <div class="label">Average attendance</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">{{ r.avg_discipline }}</div>
+        <div class="label">Avg. discipline score</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="tag-row" style="margin-top:0;">
+        <span class="badge badge-low">{{ r.low_risk }} Low</span>
+        <span class="badge badge-medium">{{ r.medium_risk }} Medium</span>
+        <span class="badge badge-high">{{ r.high_risk }} High</span>
+      </div>
+      <p class="small muted" style="margin-top:10px; margin-bottom:0;">{{ r.high_risk_pct }}% of {{ r.program }} students are currently High dropout risk.</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>Full comparison</h3>
+    <span class="meta">Sorted by High-risk share</span>
+  </div>
+  <div class="panel-body" style="padding:0;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Program</th><th>Students</th><th>Avg. marks</th><th>Avg. attendance</th>
+          <th>Avg. discipline</th><th>Low</th><th>Medium</th><th>High</th><th>High risk %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.program }}</td>
+          <td>{{ r.total_students }}</td>
+          <td>{{ r.avg_marks }}%</td>
+          <td>{{ r.avg_attendance }}%</td>
+          <td>{{ r.avg_discipline }}</td>
+          <td>{{ r.low_risk }}</td>
+          <td>{{ r.medium_risk }}</td>
+          <td>{{ r.high_risk }}</td>
+          <td>{{ r.high_risk_pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="small muted" style="margin-top:18px;">
+  Program assignment is demographic only and is not artificially correlated with outcomes in the underlying data —
+  any difference shown here reflects the other factors (attendance, marks, background) that happen to vary across
+  each program's student mix, not the program itself causing risk.
+</p>
+
+{% endif %}
+{% endblock %}

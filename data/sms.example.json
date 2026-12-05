@@ -1,0 +1,29 @@
+{
+  "_help": "Copy this file to data/sms.json, fill in ONE provider, then restart the app. Never share or commit sms.json (it holds your gateway password).",
+
+  "provider": "twilio",
+  "dry_run": true,
+  "number_format": "e164",
+  "max_per_batch": 50,
+
+  "auto_send": false,
+  "auto_interval_hours": 24,
+
+  "account_sid": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "auth_token": "your_twilio_auth_token",
+  "from": "+1xxxxxxxxxx",
+
+  "_http_example_use_instead_of_twilio": {
+    "provider": "http",
+    "url": "https://your-gateway.example.pk/send?key=YOUR_KEY&to={to}&text={message}",
+    "method": "GET",
+    "number_format": "92",
+    "success_text": "success"
+  },
+
+  "_notes": [
+    "dry_run true  = TEST MODE: nothing is really sent, it only writes data/sms_log.json. Set to false to send real SMS.",
+    "auto_send true = the server also sends on a schedule (every auto_interval_hours). Each parent gets each kind of message once.",
+    "To use a local bulk-SMS gateway instead of Twilio, set provider to http and put its url/method/number_format at the top level."
+  ]
+}

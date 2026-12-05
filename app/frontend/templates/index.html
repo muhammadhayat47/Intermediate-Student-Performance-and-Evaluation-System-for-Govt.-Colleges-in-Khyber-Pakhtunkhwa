@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>
+  .dx-years { margin: 18px 0; }
+  .dx-years-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .dx-year-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 8px; background: var(--paper); }
+  .dx-year-title { display: inline-block; margin-bottom: 8px; font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--ink-900); text-decoration: none; }
+  .dx-year-title:hover { color: var(--gold); }
+  .dx-year-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .dx-year-table th { text-align: left; font-weight: 600; color: var(--ink-600); padding: 6px 8px; border-bottom: 1px solid var(--line-strong); font-size: 11.5px; }
+  .dx-year-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); color: var(--ink-800); }
+  .dx-year-table tr:last-child td { border-bottom: none; }
+  .dx-year-table tbody tr { cursor: pointer; }
+  .dx-year-table tbody tr:hover td { background: var(--gold-soft); }
+  .dx-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 18px 0; }
+  .dx-auto-line { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-800); line-height: 1.5; margin-bottom: 14px; }
+  .dx-auto-line .badge { flex-shrink: 0; }
+  .dx-auto-facts { margin: 0; display: grid; gap: 8px; }
+  .dx-auto-facts div { display: flex; justify-content: space-between; gap: 14px; font-size: 13px; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+  .dx-auto-facts div:last-child { border-bottom: none; padding-bottom: 0; }
+  .dx-auto-facts dt { color: var(--ink-600); }
+  .dx-auto-facts dd { margin: 0; color: var(--ink-900); text-align: right; font-weight: 500; }
+</style>{% endblock %}
+{% block content %}
+<div class="dx">
+
+{% if not models_ready %}
+<div class="warn-note">
+  <strong>Models not trained yet.</strong> Run <code>python scripts/run_pipeline.py</code> from the project root, then restart this app, to populate the dashboard with real predictions.
+</div>
+{% endif %}
+
+{% if not college %}
+<header class="dx-head">
+  <div>
+    <h1>{{ greeting }}</h1>
+    <p>{{ today }}. The dashboard needs up-to-date student data before it can show the college overview.</p>
+  </div>
+</header>
+<div class="empty-state">
+  <h3>No up-to-date data yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py --force</code> from the project root, then reload this page.</p>
+</div>
+
+{% else %}
+{% set o = college.overall %}
+{% set ev = college.eval %}
+{% set watch = college.watch %}
+{% set ring_color = {'poor': 'var(--danger)', 'average': 'var(--warning)', 'good': 'var(--info)', 'excellent': 'var(--success)'}[ev.grade_class] %}
+
+<header class="dx-head">
+  <div>
+    <h1>{{ greeting }}</h1>
+    <p>{{ today }}. Here is how Govt. Post Graduate College, Landikotal is doing across {{ '{:,}'.format(o.total_students) }} students.</p>
+  </div>
+  <div class="dx-actions">
+    <a class="btn" href="{{ url_for('reports_page') }}">Submit reports</a>
+  </div>
+</header>
+
+<!-- Hero + KPI tiles -->
+<div class="dx-row dx-row-hero">
+  <section class="dx-hero" style="--ring-color: {{ ring_color }};" aria-labelledby="dx-health">
+    <h2 id="dx-health">College performance score</h2>
+    <div class="dx-hero-main">
+      <div class="dx-ring" role="img" aria-label="Evaluation score {{ ev.avg_score }} out of 100, grade {{ ev.grade }}">
+        <svg viewBox="0 0 160 160" aria-hidden="true">
+          <circle class="track" cx="80" cy="80" r="70"></circle>
+          <circle class="bar" cx="80" cy="80" r="70" style="stroke-dashoffset: {{ (439.82 * (1 - ev.avg_score / 100)) | round(1) }};"></circle>
+        </svg>
+        <div class="dx-ring-center">
+          <span class="dx-ring-num">{{ ev.avg_score | round | int }}</span>
+          <span class="dx-ring-of">out of 100</span>
+        </div>
+      </div>
+      <div class="dx-grade">
+        <div class="dx-grade-name">{{ ev.grade }}</div>
+        <p>Combines attendance, marks and discipline for every student on record.</p>
+      </div>
+    </div>
+    <div class="dx-parts">
+      <div class="dx-part"><span class="name">Attendance</span><div class="dx-bar"><i style="--w: {{ ev.avg_attendance }}%; --c: var(--dx-teal);"></i></div><span class="val">{{ ev.avg_attendance | round | int }}%</span></div>
+      <div class="dx-part"><span class="name">Marks</span><div class="dx-bar"><i style="--w: {{ ev.avg_marks }}%; --c: var(--dx-blue);"></i></div><span class="val">{{ ev.avg_marks | round | int }}%</span></div>
+      <div class="dx-part"><span class="name">Discipline</span><div class="dx-bar"><i style="--w: {{ ev.avg_discipline_pct }}%; --c: var(--gold);"></i></div><span class="val">{{ ev.avg_discipline_pct | round | int }}%</span></div>
+    </div>
+  </section>
+
+  <div class="dx-kpis">
+    <div class="dx-kpi">
+      <span class="label">Students enrolled</span>
+      <span class="num">{{ '{:,}'.format(o.total_students) }}</span>
+      <span class="ctx">Across {{ college.programs | length }} programs, 1st and 2nd year</span>
+    </div>
+    <div class="dx-kpi">
+      <span class="label">Pass rate</span>
+      <span class="num">{{ o.pass_pct }}<small>%</small></span>
+      <div class="dx-bar thin"><i style="--w: {{ o.pass_pct }}%; --c: var(--green);"></i></div>
+      <span class="ctx">Average marks are {{ o.avg_marks }}%</span>
+    </div>
+    <div class="dx-kpi">
+      <span class="label">Average attendance</span>
+      <span class="num">{{ o.avg_attendance }}<small>%</small></span>
+      <div class="dx-bar thin dx-marker"><i style="--w: {{ o.avg_attendance }}%; --c: var(--dx-teal);"></i></div>
+      <span class="ctx">{{ o.below_75_attendance_pct }}% of students are below the 75% line</span>
+    </div>
+    <a class="dx-kpi risk" href="{{ url_for('dropouts') }}" style="color:inherit;">
+      <span class="label">High dropout risk</span>
+      <span class="num">{{ '{:,}'.format(o.high_risk_count) }}</span>
+      <div class="dx-bar thin"><i style="--w: {{ o.high_risk_pct }}%; --c: var(--red);"></i></div>
+      <span class="ctx">{{ o.high_risk_pct }}% of the college. Open the watchlist.</span>
+    </a>
+  </div>
+</div>
+
+<!-- Programs + causes -->
+<div class="dx-row dx-row-two">
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Programs at a glance</h2>
+      <a class="dx-link" href="{{ url_for('evaluation') }}">Full evaluation</a>
+    </div>
+    <div class="dx-card-body">
+      <div class="dx-prog">
+        {% for p in college.programs %}
+        {% set diff = p.high_risk_pct - o.high_risk_pct %}
+        <div class="dx-prog-row is-link" onclick="if (!event.target.closest('a')) window.location='{{ url_for('program_detail', program_name=p.program) }}'">
+          <div class="dx-prog-name"><a href="{{ url_for('program_detail', program_name=p.program) }}" style="color:inherit;">{{ p.program }}</a><span>{{ p.total_students }} students. See everything for this program.</span></div>
+          <div class="dx-prog-bars">
+            <div class="dx-mini"><span>Marks</span><div class="dx-bar thin"><i style="--w: {{ p.avg_marks }}%; --c: var(--dx-blue);"></i></div><b>{{ p.avg_marks | round | int }}%</b></div>
+            <div class="dx-mini"><span>Attendance</span><div class="dx-bar thin"><i style="--w: {{ p.avg_attendance }}%; --c: var(--dx-teal);"></i></div><b>{{ p.avg_attendance | round | int }}%</b></div>
+          </div>
+          <a class="dx-pill {{ 'hot' if diff > 2 else ('cool' if diff < -2 else '') }}" href="{{ url_for('dropouts', program=p.program) }}">{{ p.high_risk_pct }}% high risk</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Why students are at risk</h2>
+    </div>
+    <div class="dx-card-body">
+      {% for c in causes %}
+      <a class="dx-cause" href="{{ url_for('dropouts', cause=c) }}">
+        <div class="dx-cause-top"><span class="dx-cause-name">{{ c }}</span><b>{{ o.cause_counts[c] }}<span>{{ o.cause_pct_of_high_risk[c] }}% of high risk</span></b></div>
+        <div class="dx-bar"><i style="--w: {{ o.cause_pct_of_high_risk[c] }}%; --c: var(--red);"></i></div>
+      </a>
+      {% endfor %}
+      <p class="dx-note" style="margin-top:14px;">Each high-risk student is counted once, under the problem where they fall furthest short.</p>
+    </div>
+  </section>
+</div>
+
+<!-- Programs by year: 1st Year and 2nd Year shown separately -->
+<section class="dx-card dx-years">
+  <div class="dx-card-head">
+    <h2>Programs by year</h2>
+    <span class="dx-note">Click a row to see that class's students</span>
+  </div>
+  <div class="dx-card-body">
+    <div class="dx-years-grid">
+      {% for p in college.programs %}
+      <div class="dx-year-card">
+        <a class="dx-year-title" href="{{ url_for('program_detail', program_name=p.program) }}">{{ p.program }}</a>
+        <table class="dx-year-table">
+          <thead>
+            <tr><th>Class</th><th>Students</th><th>Avg. marks</th><th>Attendance</th><th>Pass</th><th>High risk</th></tr>
+          </thead>
+          <tbody>
+            {% for y in p.years %}
+            <tr onclick="if (!event.target.closest('a')) window.location='{{ url_for('class_list', program_name=p.program, class_year=y.class_year) }}'">
+              <td><b>{{ y.class_year }}</b></td>
+              <td>{{ y.students }}</td>
+              <td>{{ y.avg_marks }}%</td>
+              <td>{{ y.avg_attendance }}%</td>
+              <td>{{ y.pass_pct }}%</td>
+              <td><a class="dx-pill {{ 'hot' if y.high_risk_pct > o.high_risk_pct + 2 else ('cool' if y.high_risk_pct < o.high_risk_pct - 2 else '') }}" href="{{ url_for('class_list', program_name=p.program, class_year=y.class_year, risk='High') }}">{{ y.high_risk_count }} ({{ y.high_risk_pct }}%)</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Needs attention + to-do -->
+<div class="dx-row dx-row-attn">
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Needs attention first</h2>
+      <a class="dx-link" href="{{ url_for('dropouts') }}">View all {{ '{:,}'.format(watch.total) }} flagged students</a>
+    </div>
+    <div class="dx-card-body">
+      <div class="dx-table-wrap">
+        <table class="dx-table">
+          <thead><tr><th>Student</th><th>Program</th><th>Attendance</th><th>Causes</th><th>Father's mobile</th></tr></thead>
+          <tbody>
+            {% for r in watch.rows %}
+            <tr onclick="window.location='{{ url_for('student_detail', student_id=r.student_id) }}'">
+              <td class="dx-student"><b>{{ r.student_name }}</b><span>{{ r.roll_no }}</span></td>
+              <td>{{ r.program }}</td>
+              <td class="dx-low">{{ r.attendance }}%</td>
+              <td>
+                {% for c in r.causes[:2] %}<span class="dx-chip">{{ c }}</span>{% endfor %}
+                {% if r.causes | length > 2 %}<span class="dx-chip more">+{{ r.causes | length - 2 }} more</span>{% endif %}
+              </td>
+              <td>{{ r.father_mobile }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="dx-note" style="margin-top:12px;">Lowest attendance first. Select a student to see the full record.</p>
+    </div>
+  </section>
+
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>Today</h2></div>
+    <div class="dx-card-body">
+      <div class="dx-todo">
+        <a href="{{ url_for('dropouts') }}"><span>Review flagged students<small>Contact parents of the most at-risk first</small></span><span class="dx-count">{{ '{:,}'.format(watch.total) }}</span></a>
+        <a href="{{ url_for('complaints_page') }}"><span>Open complaints<small>Filed by students and parents</small></span><span class="dx-count neutral">{{ college.open_complaints }}</span></a>
+        <a href="{{ url_for('reports_page') }}"><span>Submit reports<small>Administration, staff, students, parents</small></span></a>
+        <a href="{{ url_for('student_help') }}" target="_blank" rel="noopener"><span>Student and parent page<small>Status check and complaints</small></span></a>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% if automation %}
+{% set ar = automation.reports %}
+{% set sm = automation.sms %}
+<!-- Automation: reports, parent SMS, live prediction -->
+<div class="dx-auto">
+
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Automatic reports</h2>
+      <a class="dx-link" href="{{ url_for('reports_page') }}">Open</a>
+    </div>
+    <div class="dx-card-body">
+      <div class="dx-auto-line">
+        <span class="badge {{ 'badge-low' if ar.on else '' }}">{{ 'On' if ar.on else 'Off' }}</span>
+        <span>
+          {% if ar.on %}
+          Reports are submitted automatically every
+          {% if ar.hours >= 24 and ar.hours % 24 == 0 %}{{ (ar.hours / 24) | int }} day{{ 's' if ar.hours != 24 }}{% else %}{{ '%g' % ar.hours }} hours{% endif %}
+          while the app is running.
+          {% else %}Automatic submission is switched off. You can still submit reports yourself.{% endif %}
+        </span>
+      </div>
+      <dl class="dx-auto-facts">
+        <div><dt>Last run</dt><dd>{{ ar.last_run or 'Not run yet' }}</dd></div>
+        {% if ar.on %}<div><dt>Next run</dt><dd>{{ ar.next_run or 'Soon, while the app is running' }}</dd></div>{% endif %}
+        {% if ar.saved is not none %}<div><dt>Last batch</dt><dd>{{ ar.saved }} saved, {{ ar.emailed or 0 }} e-mailed</dd></div>{% endif %}
+        <div><dt>E-mail</dt><dd>{{ 'Ready' if ar.email_ready else 'Not set up (saved to reports/outbox only)' }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Parent SMS: extra &amp; bonus</h2>
+      <a class="dx-link" href="{{ url_for('notifications_appreciation') }}">Open</a>
+    </div>
+    <div class="dx-card-body">
+      <div class="dx-auto-line">
+        <span class="badge {{ 'badge-low' if sm.mode == 'live' else ('badge-medium' if sm.mode == 'dry-run' else '') }}">
+          {{ 'Sending on' if sm.mode == 'live' else ('Test mode' if sm.mode == 'dry-run' else 'Not set up') }}
+        </span>
+        <span>
+          {% if sm.mode == 'live' %}Good-news SMS go straight to parents from the server{% if sm.auto_send %}, on a schedule{% endif %}.
+          {% elif sm.mode == 'dry-run' %}Practice mode: nothing is really sent.
+          {% else %}Add your SMS gateway details in <code>data/sms.json</code> to send automatically.{% endif %}
+        </span>
+      </div>
+      <dl class="dx-auto-facts">
+        <div><dt>Bonus (outstanding)</dt><dd>{{ sm.bonus }} students</dd></div>
+        <div><dt>Extra effort</dt><dd>{{ sm.extra }} students</dd></div>
+        <div><dt>Waiting to send</dt><dd>{{ sm.pending }}</dd></div>
+        <div><dt>Sent so far</dt><dd>{{ sm.sent_total }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Live prediction</h2>
+      <a class="dx-link" href="{{ url_for('predict_page') }}">Open</a>
+    </div>
+    <div class="dx-card-body">
+      <p style="font-size:14px; color:var(--ink-800); line-height:1.55; margin:0 0 14px;">
+        Predicted marks, performance level and dropout risk are calculated automatically while you fill in a student's details. No button needed.
+      </p>
+      {% if models_ready %}
+      <a class="btn" href="{{ url_for('predict_page') }}">Try a new prediction</a>
+      {% else %}
+      <p class="dx-note">Train the models first: <code>python scripts/run_pipeline.py</code>.</p>
+      {% endif %}
+    </div>
+  </section>
+
+</div>
+{% endif %}
+
+<!-- Distributions + models -->
+<div class="dx-row dx-row-dist">
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>Dropout risk</h2></div>
+    <div class="dx-card-body"><canvas id="dropoutDonut" height="200"></canvas></div>
+  </section>
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>Result categories</h2></div>
+    <div class="dx-card-body"><canvas id="performanceDonut" height="200"></canvas></div>
+  </section>
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Prediction models</h2>
+      <a class="dx-link" href="{{ url_for('analytics') }}">Details</a>
+    </div>
+    <div class="dx-card-body">
+      <div class="dx-models">
+        <div class="dx-model">
+          <div class="what">Final marks</div>
+          <div class="algo">{{ stats.performance_best_model or 'Not trained' }}</div>
+          {% if stats.performance_r2 is not none %}
+          <div class="score"><b>{{ (stats.performance_r2 * 100) | round(1) }}%</b><div class="dx-bar thin"><i style="--w: {{ stats.performance_r2 * 100 }}%; --c: var(--dx-blue);"></i></div><span>R²</span></div>
+          {% endif %}
+        </div>
+        <div class="dx-model">
+          <div class="what">Dropout risk</div>
+          <div class="algo">{{ stats.dropout_best_model or 'Not trained' }}</div>
+          {% if stats.dropout_f1 is not none %}
+          <div class="score"><b>{{ (stats.dropout_f1 * 100) | round(1) }}%</b><div class="dx-bar thin"><i style="--w: {{ stats.dropout_f1 * 100 }}%; --c: var(--dx-teal);"></i></div><span>F1</span></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<p class="dx-foot">
+  Predictions are risk indicators to support early intervention, not judgments about any student.
+  See <a href="{{ url_for('about') }}">About this project</a> for methodology and limitations.
+</p>
+{% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if college and stats.dropout_counts %}
+  buildDonut(
+    "dropoutDonut",
+    {{ ["Low", "Medium", "High"] | tojson }},
+    {{ [stats.dropout_counts.get('Low', 0), stats.dropout_counts.get('Medium', 0), stats.dropout_counts.get('High', 0)] | tojson }},
+    PALETTE
+  );
+  {% endif %}
+  {% if college and stats.performance_counts %}
+  buildDonut(
+    "performanceDonut",
+    {{ ["Poor", "Average", "Good", "Excellent"] | tojson }},
+    {{ [stats.performance_counts.get('Poor', 0), stats.performance_counts.get('Average', 0), stats.performance_counts.get('Good', 0), stats.performance_counts.get('Excellent', 0)] | tojson }},
+    PALETTE
+  );
+  {% endif %}
+</script>
+{% endblock %}

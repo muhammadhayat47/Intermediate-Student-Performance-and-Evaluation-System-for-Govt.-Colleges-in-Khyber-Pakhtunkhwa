@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ program }} · {{ class_year }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <p class="small muted mt-0"><a href="{{ url_for('dashboard') }}">&larr; Back to Dashboard</a></p>
+  <h1>{{ program }} &middot; {{ class_year }}</h1>
+  {% if summary %}
+  <p class="lede">{{ summary.total_students }} students. Pass rate {{ summary.pass_pct }}%, average marks {{ summary.avg_marks }}%, average attendance {{ summary.avg_attendance }}%.</p>
+  {% endif %}
+</div>
+
+{% if rows is none %}
+<div class="empty-state">
+  <h3>No up-to-date data yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py --force</code> from the project root, then reload this page.</p>
+</div>
+
+{% elif summary is none %}
+<div class="empty-state">
+  <h3>No students found</h3>
+  <p>There are no students in {{ program }}, {{ class_year }}. <a href="{{ url_for('dashboard') }}">Back to the dashboard</a>.</p>
+</div>
+
+{% else %}
+
+<div class="tag-row" style="margin:0 0 18px;">
+  <a class="btn {{ '' if not risk else 'btn-ghost' }}" style="padding:7px 14px; font-size:13px;"
+     href="{{ url_for('class_list', program_name=program, class_year=class_year) }}">All ({{ summary.total_students }})</a>
+  {% for level in ['Low', 'Medium', 'High'] %}
+  <a class="btn {{ '' if risk == level else 'btn-ghost' }}" style="padding:7px 14px; font-size:13px;"
+     href="{{ url_for('class_list', program_name=program, class_year=class_year, risk=level) }}">{{ level }} risk ({{ summary.risk_counts[level] }})</a>
+  {% endfor %}
+</div>
+
+{% if not rows %}
+<div class="empty-state">
+  <h3>Nobody in this group</h3>
+  <p>No {{ risk }}-risk students in {{ program }}, {{ class_year }}.</p>
+</div>
+{% else %}
+<div class="panel">
+  <div class="panel-head">
+    <h3>{{ rows | length }} student{{ 's' if rows | length != 1 }}{% if risk %} &middot; {{ risk }} risk{% endif %}</h3>
+    <span class="meta">Click a row to open the full record</span>
+  </div>
+  <div class="panel-body" style="padding:0; overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Roll No</th><th>Name</th><th>Father name</th><th>Attendance</th>
+          <th>Marks</th><th>Discipline</th><th>Result</th><th>Dropout risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="row-clickable" onclick="window.location='{{ url_for('student_detail', student_id=r.student_id) }}'">
+          <td>{{ r.roll_no }}</td>
+          <td>{{ r.student_name }}</td>
+          <td>{{ r.father_name }}</td>
+          <td>{{ r.attendance }}%</td>
+          <td>{{ r.marks }}%</td>
+          <td>{{ r.discipline }} / 10</td>
+          <td><span class="badge badge-{{ r.category | lower }}">{{ r.category }}</span></td>
+          <td><span class="badge badge-{{ r.risk | lower }}">{{ r.risk }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

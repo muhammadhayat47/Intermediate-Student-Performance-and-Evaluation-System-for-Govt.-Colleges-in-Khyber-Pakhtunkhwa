@@ -1,0 +1,21 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+*.log
+
+# Secrets and real contact details - never commit these
+.env
+data/users.db
+data/secret_key.txt
+data/recipients.json
+data/smtp.json
+data/sms.json
+data/sms_log.json
+
+# Runtime data created while the app is used (student complaints, sent reports)
+data/complaints.csv
+data/auto_reports_state.json
+reports/outbox/

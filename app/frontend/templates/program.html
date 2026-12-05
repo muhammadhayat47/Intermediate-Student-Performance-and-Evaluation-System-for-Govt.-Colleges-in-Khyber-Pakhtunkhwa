@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}{{ program }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+{% block content %}
+<div class="dx">
+
+{% if data_missing %}
+<header class="dx-head"><div><h1>{{ program }}</h1><p>No up-to-date data yet.</p></div></header>
+<div class="empty-state">
+  <h3>No up-to-date data yet</h3>
+  <p>Run <code>python scripts/run_pipeline.py --force</code> from the project root, then reload this page.</p>
+</div>
+
+{% elif not data %}
+<header class="dx-head"><div><h1>Program not found</h1><p>There is no program called &ldquo;{{ program }}&rdquo;.</p></div></header>
+<p><a href="{{ url_for('dashboard') }}">Back to the dashboard</a></p>
+
+{% else %}
+{% set s = data.summary %}
+{% set ev = data.eval %}
+{% set watch = data.watch %}
+{% set ring_color = {'poor': 'var(--danger)', 'average': 'var(--warning)', 'good': 'var(--info)', 'excellent': 'var(--success)'}[ev.grade_class] %}
+
+<header class="dx-head">
+  <div>
+    <h1>{{ data.program }}</h1>
+    <p>{{ '{:,}'.format(s.total_students) }} students. Ranked {{ data.rank }} of {{ data.n_programs }} programs by performance score.
+      <a href="{{ url_for('dashboard') }}" style="color: var(--gold);">Back to dashboard</a></p>
+  </div>
+  <div class="dx-actions">
+    <a class="btn" href="{{ url_for('dropouts', program=data.program) }}">View flagged students</a>
+    <a class="btn btn-ghost" href="{{ url_for('search_student') }}">Find a student</a>
+  </div>
+</header>
+
+<!-- Hero + KPI tiles -->
+<div class="dx-row dx-row-hero">
+  <section class="dx-hero" style="--ring-color: {{ ring_color }};" aria-labelledby="dx-health">
+    <h2 id="dx-health">{{ data.program }} performance score</h2>
+    <div class="dx-hero-main">
+      <div class="dx-ring" role="img" aria-label="Evaluation score {{ ev.avg_score }} out of 100, grade {{ ev.grade }}">
+        <svg viewBox="0 0 160 160" aria-hidden="true">
+          <circle class="track" cx="80" cy="80" r="70"></circle>
+          <circle class="bar" cx="80" cy="80" r="70" style="stroke-dashoffset: {{ (439.82 * (1 - ev.avg_score / 100)) | round(1) }};"></circle>
+        </svg>
+        <div class="dx-ring-center">
+          <span class="dx-ring-num">{{ ev.avg_score | round | int }}</span>
+          <span class="dx-ring-of">out of 100</span>
+        </div>
+      </div>
+      <div class="dx-grade">
+        <div class="dx-grade-name">{{ ev.grade }}</div>
+        <p>Combines attendance, marks and discipline for every {{ data.program }} student.</p>
+      </div>
+    </div>
+    <div class="dx-parts">
+      <div class="dx-part"><span class="name">Attendance</span><div class="dx-bar"><i style="--w: {{ ev.avg_attendance }}%; --c: var(--dx-teal);"></i></div><span class="val">{{ ev.avg_attendance | round | int }}%</span></div>
+      <div class="dx-part"><span class="name">Marks</span><div class="dx-bar"><i style="--w: {{ ev.avg_marks }}%; --c: var(--dx-blue);"></i></div><span class="val">{{ ev.avg_marks | round | int }}%</span></div>
+      <div class="dx-part"><span class="name">Discipline</span><div class="dx-bar"><i style="--w: {{ ev.avg_discipline_pct }}%; --c: var(--gold);"></i></div><span class="val">{{ ev.avg_discipline_pct | round | int }}%</span></div>
+    </div>
+  </section>
+
+  <div class="dx-kpis">
+    <div class="dx-kpi">
+      <span class="label">Students enrolled</span>
+      <span class="num">{{ '{:,}'.format(s.total_students) }}</span>
+      <span class="ctx">{% for y in data.years %}{{ y.students }} in {{ y.class_year }}{{ ', ' if not loop.last }}{% endfor %}</span>
+    </div>
+    <div class="dx-kpi">
+      <span class="label">Pass rate</span>
+      <span class="num">{{ s.pass_pct }}<small>%</small></span>
+      <div class="dx-bar thin"><i style="--w: {{ s.pass_pct }}%; --c: var(--green);"></i></div>
+      <span class="ctx">Average marks are {{ s.avg_marks }}%{% if data.predicted_avg_marks is defined %}. The model predicts {{ data.predicted_avg_marks }}%{% endif %}</span>
+    </div>
+    <div class="dx-kpi">
+      <span class="label">Average attendance</span>
+      <span class="num">{{ s.avg_attendance }}<small>%</small></span>
+      <div class="dx-bar thin dx-marker"><i style="--w: {{ s.avg_attendance }}%; --c: var(--dx-teal);"></i></div>
+      <span class="ctx">{{ s.below_75_attendance_pct }}% of students are below the 75% line</span>
+    </div>
+    <a class="dx-kpi risk" href="{{ url_for('dropouts', program=data.program) }}" style="color:inherit;">
+      <span class="label">High dropout risk</span>
+      <span class="num">{{ '{:,}'.format(s.high_risk_count) }}</span>
+      <div class="dx-bar thin"><i style="--w: {{ s.high_risk_pct }}%; --c: var(--red);"></i></div>
+      <span class="ctx">{{ s.high_risk_pct }}% of {{ data.program }}{% if data.predicted_dropout_chance_pct is defined %}. The model predicts a {{ data.predicted_dropout_chance_pct }}% dropout chance{% endif %}</span>
+    </a>
+  </div>
+</div>
+
+<!-- Risk levels + causes -->
+<div class="dx-row dx-row-two">
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>Dropout risk levels</h2></div>
+    <div class="dx-card-body">
+      {% for level, color in [('Low', 'var(--success)'), ('Medium', 'var(--warning)'), ('High', 'var(--danger)')] %}
+      {% if level == 'High' %}<a class="dx-cause" href="{{ url_for('dropouts', program=data.program) }}">{% else %}<div class="dx-cause">{% endif %}
+        <div class="dx-cause-top"><span class="dx-cause-name">{{ level }} risk</span><b>{{ s.risk_counts[level] }}<span>{{ s.risk_pct[level] }}% of students</span></b></div>
+        <div class="dx-bar"><i style="--w: {{ s.risk_pct[level] }}%; --c: {{ color }};"></i></div>
+      {% if level == 'High' %}</a>{% else %}</div>{% endif %}
+      {% endfor %}
+
+      <h3 style="font-size:15px; margin:22px 0 4px;">Result categories</h3>
+      {% for cat, color in [('Excellent', 'var(--success)'), ('Good', 'var(--info)'), ('Average', 'var(--warning)'), ('Poor', 'var(--danger)')] %}
+      <div class="dx-cause">
+        <div class="dx-cause-top"><span class="dx-cause-name">{{ cat }}</span><b>{{ s.category_counts[cat] }}<span>{{ s.category_pct[cat] }}% of students</span></b></div>
+        <div class="dx-bar thin"><i style="--w: {{ s.category_pct[cat] }}%; --c: {{ color }};"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>Why students are at risk</h2></div>
+    <div class="dx-card-body">
+      {% for c in causes %}
+      <a class="dx-cause" href="{{ url_for('dropouts', program=data.program, cause=c) }}">
+        <div class="dx-cause-top"><span class="dx-cause-name">{{ c }}</span><b>{{ s.cause_counts[c] }}<span>{{ s.cause_pct_of_high_risk[c] }}% of high risk</span></b></div>
+        <div class="dx-bar"><i style="--w: {{ s.cause_pct_of_high_risk[c] }}%; --c: var(--red);"></i></div>
+      </a>
+      {% endfor %}
+      <p class="dx-note" style="margin-top:14px;">Each high-risk student is counted once, under the problem where they fall furthest short. Select a cause to see those students.</p>
+    </div>
+  </section>
+</div>
+
+<!-- Attendance + years -->
+<div class="dx-row dx-row-two">
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>1st year and 2nd year</h2></div>
+    <div class="dx-card-body">
+      <div class="dx-table-wrap">
+        <table class="dx-table">
+          <thead><tr><th>Class</th><th>Students</th><th>Pass rate</th><th>Avg. marks</th><th>Attendance</th><th>High risk</th></tr></thead>
+          <tbody>
+            {% for y in data.years %}
+            <tr style="cursor:default;">
+              <td><b>{{ y.class_year }}</b></td>
+              <td>{{ y.students }}</td>
+              <td>{{ y.pass_pct }}%</td>
+              <td>{{ y.avg_marks }}%</td>
+              <td>{{ y.avg_attendance }}%</td>
+              <td><span class="dx-low">{{ y.high_risk_count }}</span> ({{ y.high_risk_pct }}%)</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>Attendance and discipline</h2></div>
+    <div class="dx-card-body">
+      <div class="dx-parts">
+        <div class="dx-part"><span class="name">Class</span><div class="dx-bar"><i style="--w: {{ s.avg_class_attendance }}%; --c: var(--dx-teal);"></i></div><span class="val">{{ s.avg_class_attendance | round | int }}%</span></div>
+        <div class="dx-part"><span class="name">Mid-term</span><div class="dx-bar"><i style="--w: {{ s.avg_midterm_attendance }}%; --c: var(--dx-teal);"></i></div><span class="val">{{ s.avg_midterm_attendance | round | int }}%</span></div>
+        <div class="dx-part"><span class="name">Quiz</span><div class="dx-bar"><i style="--w: {{ s.avg_quiz_attendance }}%; --c: var(--dx-teal);"></i></div><span class="val">{{ s.avg_quiz_attendance | round | int }}%</span></div>
+        <div class="dx-part"><span class="name">Discipline</span><div class="dx-bar"><i style="--w: {{ ev.avg_discipline_pct }}%; --c: var(--gold);"></i></div><span class="val">{{ ev.avg_discipline_pct | round | int }}%</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Needs attention + top performers -->
+<div class="dx-row dx-row-attn">
+  <section class="dx-card">
+    <div class="dx-card-head">
+      <h2>Needs attention first</h2>
+      <a class="dx-link" href="{{ url_for('dropouts', program=data.program) }}">View all {{ '{:,}'.format(watch.total) }} flagged students</a>
+    </div>
+    <div class="dx-card-body">
+      {% if not watch.rows %}
+      <p class="dx-note">No high-risk students in {{ data.program }}.</p>
+      {% else %}
+      <div class="dx-table-wrap">
+        <table class="dx-table">
+          <thead><tr><th>Student</th><th>Class</th><th>Attendance</th><th>Main cause</th><th>Father's mobile</th></tr></thead>
+          <tbody>
+            {% for r in watch.rows %}
+            <tr onclick="window.location='{{ url_for('student_detail', student_id=r.student_id) }}'">
+              <td class="dx-student"><b>{{ r.student_name }}</b><span>{{ r.roll_no }}</span></td>
+              <td>{{ r.class_year }}</td>
+              <td class="dx-low">{{ r.attendance }}%</td>
+              <td><span class="dx-chip">{{ r.main_cause }}</span></td>
+              <td>{{ r.father_mobile }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="dx-note" style="margin-top:12px;">Lowest attendance first. Select a student to see the full record.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="dx-card">
+    <div class="dx-card-head"><h2>Top performers</h2></div>
+    <div class="dx-card-body">
+      <div class="dx-todo">
+        {% for r in data.top %}
+        <a href="{{ url_for('student_detail', student_id=r.student_id) }}"><span>{{ r.student_name }}<small>{{ r.roll_no }}, {{ r.attendance }}% attendance</small></span><span class="dx-pill cool">{{ r.score }}</span></a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+<p class="dx-foot">
+  Predictions are risk indicators to support early intervention, not judgments about any student.
+</p>
+{% endif %}
+
+</div>
+{% endblock %}

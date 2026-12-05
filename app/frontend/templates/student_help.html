@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  (function () {
+    var t = "dark";
+    try { t = localStorage.getItem("theme") === "light" ? "light" : "dark"; } catch (e) {}
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<title>Student Help · Student Insight</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="theme-switch on-page" role="group" aria-label="Colour theme">
+  <button type="button" data-theme-option="light" aria-pressed="false">Light</button>
+  <button type="button" data-theme-option="dark" aria-pressed="true">Dark</button>
+</div>
+<div style="max-width:640px; margin:6vh auto; padding:0 20px;">
+  <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" style="width:36px; height:36px;">
+    <strong style="font-size:18px;">Student Insight</strong>
+  </div>
+  <p class="small muted" style="margin:0 0 6px;">Intermediate Student Performance and Evaluation System for Govt. Colleges in Khyber Pakhtunkhwa</p>
+  <h1 style="margin:8px 0 4px;">Student &amp; Parent Help</h1>
+  <p class="lede" style="margin-top:0;">Check your attendance, marks and status, or file a complaint. Enter your roll number exactly as printed on your college card.</p>
+
+  <div class="panel" style="padding:22px; margin-bottom:18px;">
+    <h3 style="margin-top:0;">Check my status</h3>
+    <form id="statusForm" style="display:flex; gap:10px;">
+      <input type="text" id="rollInput" placeholder="Roll number, e.g. {{ example_roll }}" required style="flex:1;">
+      <button type="submit" class="btn">Show status</button>
+    </form>
+  </div>
+
+  <div class="panel" style="padding:22px; margin-bottom:18px;">
+    <h3 style="margin-top:0;">File a complaint or query</h3>
+    <form id="complaintForm">
+      <input type="text" id="cRoll" placeholder="Your roll number" required style="width:100%; box-sizing:border-box; margin-bottom:10px;">
+      <textarea id="cMsg" rows="4" placeholder="Describe the problem (e.g. my attendance is recorded wrongly)" required style="width:100%; box-sizing:border-box; margin-bottom:10px;"></textarea>
+      <button type="submit" class="btn">Submit complaint</button>
+    </form>
+  </div>
+
+  <div id="answer" class="panel" style="padding:22px; display:none; white-space:pre-line;"></div>
+  <p class="small muted" style="margin-top:18px;">Predictions and risk levels are guidance for teachers, not final judgments about any student.</p>
+</div>
+
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<script>
+async function ask(message) {
+  var box = document.getElementById('answer');
+  box.style.display = 'block';
+  box.textContent = 'Please wait…';
+  try {
+    var res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: message})
+    });
+    var data = await res.json();
+    box.textContent = data.reply || 'Sorry, something went wrong.';
+  } catch (e) {
+    box.textContent = "Couldn't reach the server.";
+  }
+}
+document.getElementById('statusForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  ask(document.getElementById('rollInput').value.trim());
+});
+document.getElementById('complaintForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var roll = document.getElementById('cRoll').value.trim();
+  var msg = document.getElementById('cMsg').value.trim();
+  ask('complaint: ' + roll + ': ' + msg);
+});
+</script>
+</body>
+</html>

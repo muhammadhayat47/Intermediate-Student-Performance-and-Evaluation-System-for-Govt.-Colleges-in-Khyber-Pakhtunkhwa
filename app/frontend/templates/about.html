@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}About This Project{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>About This Project</h1>
+  <p class="lede">Intermediate Student Performance and Evaluation System for Govt. Colleges in Khyber Pakhtunkhwa</p>
+</div>
+
+<div class="panel" style="padding:26px 28px; margin-bottom:24px;">
+  <h3>Purpose</h3>
+  <p>Educational institutions collect large amounts of student data — attendance, marks, participation, and background information — but this data is rarely used for early, predictive decision-making. This system analyzes that data to identify students who may be struggling academically or at risk of dropping out, early enough for teachers and administrators to offer support.</p>
+  <p>The system is designed for <strong>early prediction and decision support</strong>, not to replace a teacher's judgment. Its predictions are risk indicators, not final verdicts on any individual student.</p>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:24px;">
+  <div class="panel" style="padding:24px 26px;">
+    <h3>What the system does</h3>
+    <ul style="padding-left:18px; margin:0;">
+      <li>Cleans and prepares student academic data</li>
+      <li>Predicts a student's expected final marks</li>
+      <li>Classifies dropout risk as Low, Medium, or High</li>
+      <li>Compares multiple machine-learning algorithms</li>
+      <li>Surfaces the contributing factors behind each prediction</li>
+      <li>Presents results through this dashboard for teachers and administrators</li>
+    </ul>
+  </div>
+  <div class="panel" style="padding:24px 26px;">
+    <h3>What it deliberately does not do</h3>
+    <ul style="padding-left:18px; margin:0;">
+      <li>Make final decisions about any student</li>
+      <li>Guarantee that a student will drop out or succeed</li>
+      <li>Replace teachers, counselors, or academic advisors</li>
+      <li>Use sensitive information unnecessarily</li>
+      <li>Provide medical or psychological diagnoses</li>
+    </ul>
+  </div>
+</div>
+
+<div class="panel" style="padding:26px 28px; margin-bottom:24px;">
+  <h3>Methodology</h3>
+  <p>The project follows nine stages: data collection, preprocessing, exploratory data analysis, feature selection, model development, training &amp; testing, evaluation, system development, and prediction &amp; visualization. Both the performance model (regression) and the dropout-risk model (classification) are trained on the same underlying features, then compared across several algorithms — Logistic Regression, Decision Tree, Random Forest, SVM, and Gradient Boosting (or XGBoost, where available) — before the strongest performer on held-out test data is deployed.</p>
+  <p>For dropout prediction specifically, model selection weighs <strong>recall on the High-risk class</strong> heavily: missing a genuinely at-risk student is more costly than a false alarm that simply prompts a teacher to check in.</p>
+</div>
+
+<div class="panel" style="padding:26px 28px;">
+  <h3>Tools &amp; technologies</h3>
+  <div class="tag-row">
+    <span class="badge badge-low">Python</span>
+    <span class="badge badge-low">Pandas / NumPy</span>
+    <span class="badge badge-low">Scikit-learn</span>
+    <span class="badge badge-low">XGBoost (optional)</span>
+    <span class="badge badge-low">Matplotlib / Seaborn</span>
+    <span class="badge badge-low">Flask</span>
+    <span class="badge badge-low">Chart.js</span>
+    <span class="badge badge-low">Joblib</span>
+  </div>
+</div>
+
+<div class="footer-note">
+  Submitted by Haseen Ullah (222793) · BS Computer Science, Session 2022–2026<br>
+  Government Post Graduate College, Landikotal, Khyber · Affiliated with University of Peshawar
+</div>
+
+{% endblock %}

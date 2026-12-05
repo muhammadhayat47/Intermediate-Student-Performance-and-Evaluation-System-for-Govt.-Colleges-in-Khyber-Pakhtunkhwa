@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Student Complaints &amp; Queries</h1>
+  <p class="lede">Complaints submitted through the chat assistant (bottom-right button). Students type <code>complaint: {{ example_roll }}: your message</code>.</p>
+</div>
+
+{% if not rows %}
+<div class="empty-state">
+  <h3>No complaints yet</h3>
+  <p>Open the chat assistant and type, for example: <code>complaint: {{ example_roll }}: my attendance is recorded wrongly</code></p>
+</div>
+{% else %}
+<div class="panel">
+  <div class="panel-body" style="padding:0; overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Submitted</th><th>Roll No</th><th>Student</th><th>Message</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.complaint_id }}</td>
+          <td>{{ r.submitted_at }}</td>
+          <td>{{ r.roll_no }}</td>
+          <td>{{ r.student_name }}</td>
+          <td>{{ r.message }}</td>
+          <td>{{ r.status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

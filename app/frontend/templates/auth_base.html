@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  // Apply the saved theme before the page paints, so there is no flash.
+  (function () {
+    var t = "dark";
+    try { t = localStorage.getItem("theme") === "light" ? "light" : "dark"; } catch (e) {}
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<title>{% block title %}Sign in{% endblock %} · Student Insight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+  .auth-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 70px 20px 40px; }
+  .auth-card { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 34px 34px 30px; }
+  .auth-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 20px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+  .auth-brand img { width: 48px; height: 48px; border-radius: 10px; flex-shrink: 0; }
+  .auth-brand strong { display: block; font-family: var(--font-display); font-size: 20px; color: var(--ink-900); line-height: 1.2; }
+  .auth-brand span { display: block; font-size: 12px; color: var(--ink-600); margin-top: 3px; line-height: 1.4; }
+  .auth-card h1 { font-size: 26px; margin: 0 0 6px; }
+  .auth-lede { color: var(--ink-600); font-size: 14px; margin: 0 0 22px; }
+  .auth-field { margin-bottom: 16px; }
+  .auth-field label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-800); margin-bottom: 6px; }
+  .auth-input { position: relative; }
+  .auth-input input[type="text"], .auth-input input[type="email"], .auth-input input[type="password"] {
+    width: 100%; padding: 11px 13px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+    background: var(--paper); color: var(--ink-900); font-family: var(--font-body); font-size: 15px;
+  }
+  .auth-input input::placeholder { color: var(--ink-400); }
+  .auth-input input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring); }
+  .auth-input .toggle-pw { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--ink-600); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 4px; }
+  .auth-input .toggle-pw:hover { color: var(--ink-900); background: var(--hover-bg); }
+  .auth-input.has-toggle input { padding-right: 62px; }
+  .auth-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-800); margin: 4px 0 18px; }
+  .auth-check input { width: 16px; height: 16px; accent-color: var(--primary); }
+  .auth-btn { width: 100%; justify-content: center; padding: 12px; font-size: 15px; }
+  .auth-alert { border-radius: var(--radius); padding: 11px 14px; font-size: 13.5px; margin-bottom: 18px; border: 1px solid var(--line); }
+  .auth-alert.error { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+  .auth-alert.success { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+  .auth-alert.info { background: var(--info-soft); border-color: var(--info); color: var(--info); }
+  .auth-alert.warning { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
+  .auth-switch { text-align: center; font-size: 14px; color: var(--ink-600); margin: 22px 0 0; max-width: none; }
+  .auth-switch a, .auth-foot a { color: var(--link); text-decoration: none; font-weight: 500; }
+  .auth-switch a:hover, .auth-foot a:hover { text-decoration: underline; }
+  .auth-foot { margin: 20px 0 0; font-size: 13px; color: var(--ink-600); text-align: center; max-width: none; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 22px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius); }
+  .auth-tabs a { text-align: center; padding: 10px 12px; border-radius: calc(var(--radius) - 2px); font-size: 14.5px; font-weight: 600; color: var(--ink-600); text-decoration: none; }
+  .auth-tabs a:hover { color: var(--ink-900); }
+  .auth-tabs a.active { background: var(--primary); color: #fff; }
+  .hint-line { font-size: 12.5px; margin-top: 5px; min-height: 16px; color: var(--ink-400); }
+  .hint-line.ok { color: var(--success); }
+  .hint-line.bad { color: var(--danger); }
+  .pw-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 8px; font-size: 12.5px; color: var(--ink-400); }
+  .pw-rules span::before { content: "○ "; }
+  .pw-rules span.met { color: var(--success); }
+  .pw-rules span.met::before { content: "✓ "; }
+</style>
+{% block auth_head %}{% endblock %}
+</head>
+<body>
+<div class="theme-switch on-page" role="group" aria-label="Colour theme">
+  <button type="button" data-theme-option="light" aria-pressed="false">Light</button>
+  <button type="button" data-theme-option="dark" aria-pressed="true">Dark</button>
+</div>
+
+<main class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+      <div>
+        <strong>Student Insight</strong>
+        <span>Intermediate Student Performance and Evaluation System for Govt. Colleges in Khyber Pakhtunkhwa</span>
+      </div>
+    </div>
+
+    {% if request.endpoint in ('auth.login', 'auth.signup') %}
+    <nav class="auth-tabs" aria-label="Sign in or create an account">
+      <a href="{{ url_for('auth.login') }}" class="{{ 'active' if request.endpoint == 'auth.login' }}">Sign in</a>
+      <a href="{{ url_for('auth.signup') }}" class="{{ 'active' if request.endpoint == 'auth.signup' }}">Sign up</a>
+    </nav>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="auth-alert {{ 'error' if category == 'danger' else category }}" role="status">{{ message }}</div>
+    {% endfor %}
+    {% endwith %}
+
+    {% block auth_body %}{% endblock %}
+  </div>
+  <p class="auth-foot">Student or parent? <a href="{{ url_for('student_help') }}">Check your status or file a complaint</a></p>
+</main>
+
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<script>
+  // "Show / Hide" buttons on password fields
+  document.querySelectorAll('.toggle-pw').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.getAttribute('data-target'));
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    });
+  });
+</script>
+{% block auth_scripts %}{% endblock %}
+</body>
+</html>

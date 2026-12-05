@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}{{ record.student_name if record else "Student" }} Details{% endblock %}
+{% block content %}
+
+{% if not record %}
+<div class="page-header">
+  <h1>Student Not Found</h1>
+  <p class="lede">No record matches this ID, or the models haven't been trained yet.</p>
+</div>
+<div class="empty-state">
+  <h3>Nothing to show</h3>
+  <p><a href="{{ url_for('students') }}">&larr; Back to Student Records</a></p>
+</div>
+{% else %}
+
+<div class="page-header">
+  <p class="small muted mt-0"><a href="{{ url_for('students') }}">&larr; Back to Student Records</a></p>
+  <h1>{{ record.student_name }}</h1>
+  <p class="lede">S/O {{ record.father_name }} · Roll No {{ record.roll_no }} · ID #{{ record.student_id }} · {{ record.gender }}, Age {{ record.age }}</p>
+  <p style="margin-top:14px;"><a class="btn" href="{{ url_for('student_pdf', student_id=record.student_id) }}">Download PDF</a></p>
+</div>
+
+<div class="result-panel" style="margin-top:0;">
+  <div class="result-head">
+    <div class="result-figure">
+      <div class="num">{{ result.predicted_marks }}<span style="font-size:22px;">%</span></div>
+      <div class="label">Predicted final marks (actual on record: {{ record.actual_marks }}%)</div>
+    </div>
+    <div>
+      <span class="badge badge-{{ result.performance_category | lower }}">{{ result.performance_category }} performance</span>
+    </div>
+    <div>
+      <span class="badge badge-{{ result.dropout_risk | lower }}">{{ result.dropout_risk }} dropout risk</span>
+    </div>
+    <div class="small" style="color:#b7c0d6;">
+      Actual recorded risk: {{ record.actual_dropout }}
+      {% if result.dropout_probabilities %}
+      &nbsp;·&nbsp;
+      Low {{ (result.dropout_probabilities.get('Low', 0) * 100) | round(0) }}% ·
+      Medium {{ (result.dropout_probabilities.get('Medium', 0) * 100) | round(0) }}% ·
+      High {{ (result.dropout_probabilities.get('High', 0) * 100) | round(0) }}%
+      {% endif %}
+    </div>
+  </div>
+  <div class="result-body">
+    <h3 style="font-size:15px; font-family:var(--font-body); color:var(--ink-600); margin-bottom:12px;">Contributing factors</h3>
+    {% if result.contributing_factors %}
+    <ul class="factor-list">
+      {% for f in result.contributing_factors %}
+      <li class="factor-{{ f.type }}"><span class="factor-dot"></span>{{ f.text }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted small">No strong contributing factors detected — this student's profile is close to the cohort average.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel" style="margin-top:24px;">
+  <div class="panel-head"><h3>Dropout causes</h3><span class="meta">Justifiable causes flagged from this student's record</span></div>
+  <div class="panel-body">
+    {% if record.main_cause %}<p style="margin:0 0 12px;"><strong>Main cause:</strong> <span class="badge badge-high">{{ record.main_cause }}</span></p>{% endif %}
+    {% if record.causes %}
+    <div class="tag-row" style="margin-top:0;">
+      {% for c in record.causes %}<span class="badge badge-medium">{{ c }}</span>{% endfor %}
+    </div>
+    <ul class="factor-list" style="margin-top:12px;">
+      {% if 'Absent' in record.causes %}<li class="factor-risk"><span class="factor-dot"></span>Absent &mdash; class attendance is {{ record.class_attendance_percentage }}% (below 60%).</li>{% endif %}
+      {% if 'Disobedient' in record.causes %}<li class="factor-risk"><span class="factor-dot"></span>Disobedient &mdash; discipline/uniform score is {{ record.discipline_score }}/10 (below 4).</li>{% endif %}
+      {% if 'Fail in Mid-term' in record.causes %}<li class="factor-risk"><span class="factor-dot"></span>Fail in Mid-term &mdash; mid-term marks are {{ record.midterm_marks }}% (below 50%).</li>{% endif %}
+      {% if 'Absent in Mid-term' in record.causes %}<li class="factor-risk"><span class="factor-dot"></span>Absent in Mid-term &mdash; mid-term attendance is {{ record.midterm_attendance_percentage }}% (below 60%).</li>{% endif %}
+    </ul>
+    {% else %}
+    <p class="muted small" style="margin:0;">None of the four justifiable causes (Absent, Disobedient, Fail in Mid-term, Absent in Mid-term) is flagged for this student.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:24px;">
+  <div class="panel">
+    <div class="panel-head"><h3>Personal information</h3></div>
+    <div class="panel-body" style="padding:0;">
+      <table class="data-table">
+        <tbody>
+          <tr><td>Roll No</td><td>{{ record.roll_no }}</td></tr>
+          <tr><td>Name</td><td>{{ record.student_name }}</td></tr>
+          <tr><td>Father name</td><td>{{ record.father_name }}</td></tr>
+          <tr><td>Father's mobile</td><td>{{ record.father_mobile }}</td></tr>
+          <tr><td>Date of birth</td><td>{{ record.date_of_birth }}</td></tr>
+          <tr><td>Contact</td><td>{{ record.contact_number }}</td></tr>
+          <tr><td>Address</td><td>{{ record.address }}</td></tr>
+          <tr><td>Program</td><td>{{ record.program }}</td></tr>
+          <tr><td>Class</td><td>{{ record.class_year }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Attendance &amp; discipline</h3></div>
+    <div class="panel-body" style="padding:0;">
+      <table class="data-table">
+        <tbody>
+          <tr><td>Overall attendance</td><td>{{ record.attendance_percentage }}%</td></tr>
+          <tr><td>Class attendance</td><td>{{ record.class_attendance_percentage }}%</td></tr>
+          <tr><td>Mid-term attendance</td><td>{{ record.midterm_attendance_percentage }}%</td></tr>
+          <tr><td>Quiz attendance</td><td>{{ record.quiz_attendance_percentage }}%</td></tr>
+          <tr><td>Discipline / uniform</td><td>{{ record.discipline_score }} / 10</td></tr>
+          <tr><td>Evaluation score (attendance + marks + discipline)</td><td>{{ record.eval_score }} / 100</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:24px;">
+  <div class="panel">
+    <div class="panel-head"><h3>Academic record</h3></div>
+    <div class="panel-body" style="padding:0;">
+      <table class="data-table">
+        <tbody>
+          <tr><td>Weekly study hours</td><td>{{ record.study_hours_per_week }}</td></tr>
+          <tr><td>Class participation</td><td>{{ record.class_participation_score }} / 10</td></tr>
+          <tr><td>Previous academic record</td><td>{{ record.previous_gpa_pct }}%</td></tr>
+          <tr><td>Assignment marks</td><td>{{ record.assignment_marks_avg }}%</td></tr>
+          <tr><td>Quiz marks</td><td>{{ record.quiz_marks_avg }}%</td></tr>
+          <tr><td>Midterm marks</td><td>{{ record.midterm_marks }}%</td></tr>
+          <tr><td>Previously failed subjects</td><td>{{ record.failed_subjects_count }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Background information</h3></div>
+    <div class="panel-body" style="padding:0;">
+      <table class="data-table">
+        <tbody>
+          <tr><td>Parental education</td><td>{{ record.parental_education }}</td></tr>
+          <tr><td>Family income level</td><td>{{ record.family_income_level }}</td></tr>
+          <tr><td>Internet access at home</td><td>{{ record.internet_access }}</td></tr>
+          <tr><td>Part-time job</td><td>{{ record.part_time_job }}</td></tr>
+          <tr><td>Extra-curricular activities</td><td>{{ record.extra_curricular_activity }}</td></tr>
+          <tr><td>Distance from institution</td><td>{{ record.distance_from_institution_km }} km</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if trend %}
+<div class="panel" style="margin-top:24px;">
+  <div class="panel-head"><h3>Month-by-month trend</h3><span class="meta">Attendance and test marks over the last 4 months</span></div>
+  <div class="panel-body"><canvas id="trendChart" height="110"></canvas></div>
+</div>
+{% endif %}
+
+<p class="small muted" style="margin-top:24px;">This is a risk indicator to support early intervention, not a definitive judgment. Use it alongside your own knowledge of the student.</p>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if record and trend %}
+<script>
+(function () {
+  var canvas = document.getElementById('trendChart');
+  if (!canvas || !window.Chart) return;
+  new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: {{ trend.labels | tojson }},
+      datasets: [
+        { label: 'Attendance %', data: {{ trend.attendance | tojson }}, borderColor: '#3b5a8c', backgroundColor: '#3b5a8c', tension: 0.25 },
+        { label: 'Test marks %', data: {{ trend.marks | tojson }}, borderColor: '#b5472f', backgroundColor: '#b5472f', tension: 0.25 }
+      ]
+    },
+    options: { scales: { y: { min: 0, max: 100 } } }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

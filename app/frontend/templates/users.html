@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block head %}
+<style>
+  .u-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .u-actions form { margin: 0; }
+  .u-actions .btn { padding: 6px 12px; font-size: 12.5px; }
+  .u-name b { display: block; color: var(--ink-900); font-weight: 600; }
+  .u-name span { font-size: 12.5px; color: var(--ink-400); }
+  .role-admin { background: var(--primary-soft); color: var(--link); }
+  .role-teacher { background: var(--accent-soft); color: var(--accent); }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Users</h1>
+  <p class="lede">Only approved accounts can sign in. Approve new sign-ups here, and decide who is an administrator.</p>
+</div>
+
+{% set pending = accounts | rejectattr('is_active') | list %}
+{% if pending %}
+<div class="warn-note"><strong>{{ pending | length }} account{{ '' if pending | length == 1 else 's' }} waiting for approval.</strong> They cannot sign in until you approve them.</div>
+{% endif %}
+
+<div class="panel">
+  <div class="panel-body" style="padding:0; overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>Person</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in accounts %}
+        <tr>
+          <td class="u-name"><b>{{ u.full_name or u.username }}</b><span>@{{ u.username }} · {{ u.email }}</span></td>
+          <td><span class="badge role-{{ 'admin' if u.role == 'admin' else 'teacher' }}">{{ 'Administrator' if u.role == 'admin' else 'Teacher' }}</span></td>
+          <td>{% if u.is_active %}<span class="badge badge-low">Active</span>{% else %}<span class="badge badge-medium">Waiting for approval</span>{% endif %}</td>
+          <td>{{ u.last_login.strftime('%d %b %Y, %H:%M') if u.last_login else 'Never' }}</td>
+          <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            {% if u.id == current_user.id %}
+            <span class="small muted">This is you</span>
+            {% else %}
+            <div class="u-actions">
+              {% if not u.is_active %}
+              <form method="post" action="{{ url_for('auth.user_action', user_id=u.id, action='approve') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn" type="submit">Approve</button>
+              </form>
+              {% else %}
+              <form method="post" action="{{ url_for('auth.user_action', user_id=u.id, action='deactivate') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Deactivate</button>
+              </form>
+              {% endif %}
+              {% if u.role == 'admin' %}
+              <form method="post" action="{{ url_for('auth.user_action', user_id=u.id, action='make-teacher') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Make teacher</button>
+              </form>
+              {% else %}
+              <form method="post" action="{{ url_for('auth.user_action', user_id=u.id, action='make-admin') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Make administrator</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('auth.user_action', user_id=u.id, action='reset-password') }}"
+                    onsubmit="return confirm('Set a new temporary password for this person? Their old password will stop working.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Reset password</button>
+              </form>
+              <form method="post" action="{{ url_for('auth.user_action', user_id=u.id, action='delete') }}"
+                    onsubmit="return confirm('Delete this account permanently?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger" type="submit">Delete</button>
+              </form>
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="small muted" style="margin-top:16px;">Teachers can use every page except this one. You cannot change your own role or status here, so there is always at least one administrator.</p>
+{% endblock %}

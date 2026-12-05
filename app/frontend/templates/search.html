@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Search Student{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Search Student</h1>
+  <p class="lede">Search by roll number or father name. Both are unique to one student, so a full roll number or father name takes you straight to that student's record.</p>
+</div>
+
+<form method="get" action="{{ url_for('search_student') }}" class="panel" style="margin-bottom:20px;">
+  <div class="panel-body" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+    <div class="field" style="width:200px;">
+      <label for="by">Search by</label>
+      <select id="by" name="by">
+        {% for key, label in fields.items() %}
+        <option value="{{ key }}" {{ 'selected' if by == key }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:1; min-width:240px;">
+      <label for="q">Search for</label>
+      <input type="text" id="q" name="q" value="{{ q }}" autofocus autocomplete="off">
+    </div>
+    <button type="submit" class="btn">Search</button>
+  </div>
+</form>
+
+{% if searched and not rows %}
+<div class="empty-state">
+  <h3>No student found for &ldquo;{{ q }}&rdquo; in {{ fields[by] | lower }}</h3>
+  <p>Check the spelling, or switch &ldquo;Search by&rdquo; to the other option. If the dataset is out of date, run <code>python scripts/run_pipeline.py --force</code>.</p>
+</div>
+{% elif rows %}
+<p class="small muted" style="margin-bottom:12px;">{{ rows|length }} result{{ '' if rows|length == 1 else 's' }} (max 25 shown). Click a row for full details.</p>
+<div class="panel">
+  <div class="panel-body" style="padding:0; overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Roll No</th><th>Name</th><th>Father Name</th><th>Father Mobile</th><th>Program</th><th>Class</th><th>Attendance</th>
+          <th>Actual marks</th><th>Evaluation</th><th>Predicted marks</th><th>Predicted category</th><th>Predicted dropout risk</th><th>Causes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="row-clickable" onclick="window.location='{{ url_for('student_detail', student_id=r.student_id) }}'">
+          <td>{{ r.roll_no }}</td>
+          <td><a href="{{ url_for('student_detail', student_id=r.student_id) }}">{{ r.student_name }}</a></td>
+          <td>{{ r.father_name }}</td>
+          <td>{{ r.father_mobile }}</td>
+          <td>{{ r.program }}</td>
+          <td>{{ r.class_year }}</td>
+          <td>{{ r.attendance }}%</td>
+          <td>{{ r.actual_marks }}</td>
+          <td>{{ r.eval_score }} <span class="small muted">{{ r.eval_grade }}</span></td>
+          <td>{{ r.predicted_marks if r.predicted_marks is not none else '—' }}</td>
+          <td>{% if r.predicted_category %}<span class="badge badge-{{ r.predicted_category | lower }}">{{ r.predicted_category }}</span>{% else %}—{% endif %}</td>
+          <td>{% if r.predicted_dropout %}<span class="badge badge-{{ r.predicted_dropout | lower }}">{{ r.predicted_dropout }}</span>{% else %}—{% endif %}</td>
+          <td>{% for c in r.causes %}<span class="badge badge-medium">{{ c }}</span> {% else %}<span class="small muted">None flagged</span>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var hints = {
+      roll_no: "e.g. CS-1-0001",
+      father_name: "e.g. Gul Zaman Afridi"
+    };
+    var by = document.getElementById("by");
+    var q = document.getElementById("q");
+    function update() { q.placeholder = hints[by.value] || hints.roll_no; }
+    by.addEventListener("change", function () { update(); q.focus(); });
+    update();
+  })();
+</script>
+{% endblock %}

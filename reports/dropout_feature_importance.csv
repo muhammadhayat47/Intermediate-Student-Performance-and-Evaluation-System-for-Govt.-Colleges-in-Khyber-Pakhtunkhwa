@@ -1,0 +1,13 @@
+feature,importance
+num__attendance_percentage,0.11003028448676447
+num__previous_gpa_pct,0.10326039772411932
+num__class_participation_score,0.09736681963438773
+num__quiz_marks_avg,0.0863423481646355
+num__failed_subjects_count,0.08583346347003533
+num__assignment_marks_avg,0.08304441663904655
+num__study_hours_per_week,0.07136775014526138
+num__discipline_score,0.06912669691859744
+num__midterm_marks,0.06394767143649831
+num__distance_from_institution_km,0.0439615725636835
+cat__family_income_level_Low,0.023124898522749272
+num__age,0.01943991675945126

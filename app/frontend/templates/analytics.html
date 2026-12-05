@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Model Analytics</h1>
+  <p class="lede">How the performance and dropout models were compared, and which factors drive their predictions.</p>
+</div>
+
+{% if not models_ready %}
+<div class="empty-state">
+  <h3>No trained models found</h3>
+  <p>Run the full pipeline from the project root to generate data, train both models, and populate this page:</p>
+  <p><code>python scripts/run_pipeline.py</code></p>
+</div>
+{% else %}
+
+<div class="grid grid-2" style="margin-bottom:24px;">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Performance model comparison</h3>
+      <span class="meta">R² on held-out test set</span>
+    </div>
+    <div class="panel-body">
+      <canvas id="perfCompareChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Dropout model comparison</h3>
+      <span class="meta">Macro F1-score on held-out test set</span>
+    </div>
+    <div class="panel-body">
+      <canvas id="dropCompareChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:24px;">
+  <div class="panel-head">
+    <h3>Full comparison — performance models</h3>
+    <span class="meta">Best: {{ perf_metrics.best_model }}{% if not perf_metrics.has_xgboost %} · XGBoost unavailable in this environment, Gradient Boosting used as its closest substitute{% endif %}</span>
+  </div>
+  <div class="panel-body" style="padding:0;">
+    <table class="data-table">
+      <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th><th>CV R² (mean)</th></tr></thead>
+      <tbody>
+        {% for row in perf_metrics.comparison %}
+        <tr>
+          <td>{{ row.model }}{% if row.model == perf_metrics.best_model %} <span class="badge badge-low">best</span>{% endif %}</td>
+          <td>{{ row.MAE }}</td><td>{{ row.RMSE }}</td><td>{{ row.R2 }}</td><td>{{ row.CV_R2_mean }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:24px;">
+  <div class="panel-head">
+    <h3>Full comparison — dropout risk models</h3>
+    <span class="meta">Best: {{ drop_metrics.best_model }}</span>
+  </div>
+  <div class="panel-body" style="padding:0;">
+    <table class="data-table">
+      <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>Recall (High risk)</th><th>ROC-AUC</th></tr></thead>
+      <tbody>
+        {% for row in drop_metrics.comparison %}
+        <tr>
+          <td>{{ row.model }}{% if row.model == drop_metrics.best_model %} <span class="badge badge-low">best</span>{% endif %}</td>
+          <td>{{ row.Accuracy }}</td><td>{{ row.Precision_macro }}</td><td>{{ row.Recall_macro }}</td>
+          <td>{{ row.F1_macro }}</td><td>{{ row.Recall_High_Risk }}</td><td>{{ row.ROC_AUC_macro }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="page-header" style="margin-top:44px;">
+  <h1 style="font-size:22px;">Feature Importance</h1>
+  <p class="lede">Which factors most influence each model's predictions, across the whole cohort.</p>
+</div>
+<div class="figure-grid" style="margin-bottom:36px;">
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='performance_feature_importance.png') }}" alt="Performance model feature importance" loading="lazy">
+    <figcaption>Top factors driving predicted final marks</figcaption>
+  </figure>
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='dropout_feature_importance.png') }}" alt="Dropout model feature importance" loading="lazy">
+    <figcaption>Top factors driving predicted dropout risk</figcaption>
+  </figure>
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='dropout_confusion_matrix.png') }}" alt="Dropout model confusion matrix" loading="lazy">
+    <figcaption>Confusion matrix — {{ drop_metrics.best_model }}</figcaption>
+  </figure>
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='performance_actual_vs_predicted.png') }}" alt="Actual vs predicted final marks" loading="lazy">
+    <figcaption>Actual vs. predicted final marks — {{ perf_metrics.best_model }}</figcaption>
+  </figure>
+</div>
+
+<div class="page-header" style="margin-top:44px;">
+  <h1 style="font-size:22px;">Exploratory Data Analysis</h1>
+  <p class="lede">Patterns in the underlying dataset used to train both models.</p>
+</div>
+<div class="figure-grid">
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='final_marks_distribution.png') }}" alt="Final marks distribution" loading="lazy">
+    <figcaption>Distribution of final marks across the cohort</figcaption>
+  </figure>
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='correlation_heatmap.png') }}" alt="Correlation heatmap" loading="lazy">
+    <figcaption>Correlation between academic features</figcaption>
+  </figure>
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='attendance_vs_marks.png') }}" alt="Attendance vs marks" loading="lazy">
+    <figcaption>Attendance vs. final marks, coloured by dropout risk</figcaption>
+  </figure>
+  <figure class="figure-card">
+    <img src="{{ url_for('figures', filename='failed_subjects_vs_dropout.png') }}" alt="Failed subjects vs dropout" loading="lazy">
+    <figcaption>Previously failed subjects by dropout risk category</figcaption>
+  </figure>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if models_ready %}
+<script>
+  buildComparisonBar(
+    "perfCompareChart",
+    {{ perf_metrics.comparison | map(attribute='model') | list | tojson }},
+    {{ perf_metrics.comparison | map(attribute='R2') | list | tojson }},
+    "R²",
+    "#5b8def"
+  );
+  buildComparisonBar(
+    "dropCompareChart",
+    {{ drop_metrics.comparison | map(attribute='model') | list | tojson }},
+    {{ drop_metrics.comparison | map(attribute='F1_macro') | list | tojson }},
+    "Macro F1",
+    "#e3a83b"
+  );
+</script>
+{% endif %}
+{% endblock %}

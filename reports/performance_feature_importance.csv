@@ -1,0 +1,13 @@
+feature,importance
+num__previous_gpa_pct,4.143412904405753
+num__failed_subjects_count,3.2478212221843417
+num__assignment_marks_avg,1.7766452880031274
+num__midterm_marks,1.7765204822998175
+num__class_participation_score,1.6643177680860584
+num__attendance_percentage,1.5895463685028943
+num__discipline_score,1.2613439265037532
+num__quiz_marks_avg,1.1015203082781153
+cat__family_income_level_High,0.5689363756038334
+cat__family_income_level_Medium,0.48724704474315483
+cat__parental_education_Graduate,0.4373079685935142
+cat__parental_education_Postgraduate,0.41959913740726146
